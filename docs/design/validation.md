@@ -1,0 +1,101 @@
+# 入力チェック
+
+[目次に戻る](README.md)
+
+入力の検証は FormRequest で行う（機能要件の「使用技術：formrequest」）。エラーメッセージは機能要件の文言のとおりにし、機能要件にないものは B5 のとおりにする。
+
+## FormRequest の一覧
+
+| FormRequest | 使う送信 | 使い方 |
+|---|---|---|
+| `RegisterRequest` | PG01 会員登録 | Fortify の `CreateNewUser` で、`rules()` と `messages()` を `Validator::make()` に渡して検証する（D5） |
+| `LoginRequest` | PG02・PG07 ログイン | Fortify の `LoginRequest` を継承する。`FortifyServiceProvider` で Fortify の `LoginRequest` と差し替える（D5） |
+| `StampRequest` | PG03 打刻 | `StampController@store` の引数で受け取る |
+| `AttendanceDetailRequest` | PG05 修正申請、PG09 直接修正 | 2つの送信で同じ検証を使う（FN029 と FN039 は同じ内容）。コントローラーの引数で受け取る |
+
+- 仕様で決まっている文言は、各 FormRequest の `messages()` に書く。
+- `authorize()` は `true` を返す。役割はミドルウェアで、本人の勤怠かどうかは `AttendanceRecordPolicy` で確かめる（[screens.md](screens.md) の「認証と権限」）。
+
+## 会員登録（RegisterRequest）
+
+| 項目 | フォームの名前 | ルール | エラーメッセージ |
+|---|---|---|---|
+| お名前 | `name` | `required`、`string`、`max:255` | お名前を入力してください<br>お名前は255文字以内で入力してください |
+| メールアドレス | `email` | `required`、`string`、`email`、`max:255`、`unique:users,email` | メールアドレスを入力してください<br>メールアドレスはメール形式で入力してください<br>メールアドレスは255文字以内で入力してください<br>このメールアドレスは既に登録されています |
+| パスワード | `password` | `required`、`string`、`min:8` | パスワードを入力してください<br>パスワードは8文字以上で入力してください |
+| 確認用パスワード | `password_confirmation` | `required_with:password`、`same:password` | パスワードと一致しません |
+
+- FN003 の文言（未入力、メール形式、8文字以上、一致しない）は、そのまま使う。
+- 255文字の上限と、登録済みのメールアドレスは、FN003 に文言がない。DB のカラムの長さと、`users.email` の UNIQUE に合わせて足し、文言は FN003 の書き方にそろえる。
+- 一致しないときのメッセージは、確認用パスワードの欄に出す（FN003「確認用パスワードの入力規則違反の場合」）。そのため、パスワード側の `confirmed` ではなく、確認用パスワード側の `same:password` で確かめる。確認用パスワードが空のときも出るように、`required_with:password` を付ける。
+
+## ログイン（LoginRequest）
+
+PG02 と PG07 で同じ検証を使う（FN009 と FN016 は同じ内容）。
+
+| 項目 | フォームの名前 | ルール | エラーメッセージ |
+|---|---|---|---|
+| メールアドレス | `email` | `required`、`string` | メールアドレスを入力してください |
+| パスワード | `password` | `required`、`string` | パスワードを入力してください |
+
+- メールアドレスかパスワードが合わないとき、ログイン画面の役割と合わないとき（D6・B8）は、「ログイン情報が登録されていません」をメールアドレスの欄に出す。Fortify が出す文言なので、`lang/ja/auth.php` の `failed` に書く。
+- メール形式は確かめない。FN009 に形式のメッセージがないため。形式が違うメールアドレスは、合わないメールアドレスとして「ログイン情報が登録されていません」になる。
+
+## 打刻（StampRequest）
+
+| 項目 | フォームの名前 | ルール |
+|---|---|---|
+| 打刻の種類 | `action` | `required`、`in:` 今のステータスで押せる打刻 |
+
+| 今のステータス | 押せる打刻 |
+|---|---|
+| 勤務外 | `clock_in` |
+| 出勤中 | `clock_out`、`start_break` |
+| 休憩中 | `end_break` |
+| 退勤済 | なし |
+
+- 押せない打刻は、何も記録せずに打刻画面へ戻す。打刻画面にはエラーを出す場所がないので、メッセージは書かない（D17）。
+
+## 勤怠の修正（AttendanceDetailRequest）
+
+| 項目 | フォームの名前 | ルール | エラーメッセージ |
+|---|---|---|---|
+| 出勤 | `clock_in_at` | `required`、`date_format:H:i` | 出勤時間もしくは退勤時間が不適切な値です |
+| 退勤 | `clock_out_at` | `required`、`date_format:H:i`、`after:clock_in_at` | 出勤時間もしくは退勤時間が不適切な値です |
+| 休憩（開始） | `breaks.*.started_at` | `required_with:breaks.*.ended_at`、`date_format:H:i` | 休憩時間が不適切な値です |
+| 休憩（終了） | `breaks.*.ended_at` | `required_with:breaks.*.started_at`、`date_format:H:i`、`after:breaks.*.started_at` | 休憩時間が不適切な値です |
+| 備考 | `comment` | `required`、`string`、`max:255` | 備考を記入してください<br>備考は255文字以内で入力してください |
+
+出勤・退勤と休憩を比べる検証は、`withValidator()` の `after()` で行う。上の表のルールで、比べる時刻にエラーがないときだけ確かめる。
+
+| 確かめること | エラーを付ける欄 | エラーメッセージ | 根拠 |
+|---|---|---|---|
+| 休憩開始が出勤より前、または退勤より後 | `breaks.*.started_at` | 休憩時間が不適切な値です | FN029-2・FN039-2 |
+| 休憩終了が退勤より後 | `breaks.*.ended_at` | 休憩時間もしくは退勤時間が不適切な値です | FN029-3・FN039-3 |
+| 休憩どうしが重なる（開始の順に並べて、前の休憩の終了より前に始まる） | 後の休憩の `breaks.*.started_at` | 休憩時間が不適切な値です | B5 |
+
+- 出勤が退勤より後のときの文言は、FN029・FN039 のとおり「出勤時間もしくは退勤時間が不適切な値です」にする。テストケース一覧 ID11 の「出勤時間が不適切な値です」は誤記として読む（B1）。
+- 時刻は `HH:MM`（`09:00`）で受け取る。形式違い・空欄は、出勤・退勤なら「出勤時間もしくは退勤時間が不適切な値です」、休憩なら「休憩時間が不適切な値です」にする（B5）。
+- 開始・終了とも空欄の休憩の行は、検証の前に `prepareForValidation()` で取り除く（B6）。取り除くときに行の番号を詰めない。エラーを、送った行と同じ行に出すため。
+- 備考の255文字の上限は、FN029・FN039 に文言がない。DB のカラムの長さに合わせて足す。
+
+## エラー時の動作
+
+- 検証に失敗したら、送った画面に戻り、エラーメッセージと、入力した値を出す。
+- 提供 Blade の勤怠詳細（PG05・PG09）は、入力した値（`old()`）を使っていない。`old('clock_in_at', $detail['clock_in_at'])` の形に直し、エラーのあとも入力した値を残す。休憩の行は、送った行（空の行を含む）をそのまま出し直す。
+- エラーメッセージは、出勤・退勤の行と、休憩の各行に1つずつ出す。開始と終了の両方にエラーがあるときは、開始のほうを出す（同じ文言が2回並ばないようにするため）。
+- 打刻と承認の送信が通らなかったときは、メッセージを出さない（D17）。
+- 403（権限がない）、404（ない）、419（画面を開いたままセッションが切れた）は、Laravel の標準のエラー画面を出す。文言は `lang/ja.json` で日本語にする。
+
+## 日本語化
+
+外部の翻訳パッケージは使わず、`lang/ja/` にメッセージファイルを手で置く（環境構築手順・開発プロセス）。
+
+| ファイル | 中身 |
+|---|---|
+| `lang/ja/auth.php` | `failed`: ログイン情報が登録されていません<br>`throttle`: ログインの試行回数が多すぎます。:seconds 秒後にもう一度お試しください。 |
+| `lang/ja/validation.php` | この文書で使うルール（`required`、`string`、`email`、`max`、`min`、`unique`、`same`、`required_with`、`date_format`、`after`、`in`）の、日本語の標準メッセージと、項目名（`attributes`）。`messages()` に書いていないルールで使われる |
+| `lang/ja.json` | Laravel の標準のエラー画面と、Policy で断られたときの文言（`Forbidden`・`This action is unauthorized.`: この操作を実行する権限がありません。、`Not Found`: ページが見つかりません。、`Page Expired`: ページの有効期限が切れました。もう一度お試しください。）。権限の文言は、応用の FN067 とそろえる |
+
+- `config/app.php` の `locale` を `ja` にする（README の「モジュール構成」）。
+- 応用で使う文言（メール認証、公開 API のエラー）は、応用に着手するときに足す（D2）。

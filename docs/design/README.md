@@ -87,6 +87,7 @@
 | | `Authenticate.php` | 未ログインのときの移動先を、`admin/*` なら `/admin/login` にする | 変更 |
 | | `RedirectIfAuthenticated.php` | ログイン済みでログイン画面を開いたら、役割ごとの最初の画面へ移す | 変更 |
 | | `app/Http/Kernel.php` | `role` の別名を登録する | 変更 |
+| Policy | `app/Policies/AttendanceRecordPolicy.php` | 本人の勤怠かどうかを確かめる（`view`・`requestCorrection`）。応用で `update`・`delete` を足す（FN067） | 新規 |
 | モデル | `app/Models/AttendanceRecord.php`、`BreakTime.php`、`CorrectionRequest.php`、`CorrectionRequestBreak.php` | [database.md](database.md) の「モデル」 | 新規 |
 | | `app/Models/User.php` | `is_admin`、打刻ステータス（`attendanceStatus()`）、リレーション | 変更 |
 | ビュー | `resources/views/` の提供 Blade、`resources/css/` の提供 CSS | パスを画面設計に、名前と書き方をコーディング規約に合わせて直す。見た目は変えない（D14・D15） | 変更 |
@@ -98,7 +99,7 @@
 | 設定 | `config/fortify.php` | 使う機能だけにする（[screens.md](screens.md) の「認証と権限」） | 生成後に変更 |
 | | `config/app.php` | タイムゾーン `Asia/Tokyo`、言語 `ja`、Faker の言語 `ja_JP` | 変更 |
 | DB | マイグレーション（users を変更、4つ新規）、ファクトリー、シーダー | [database.md](database.md) | 新規・変更 |
-| 言語 | `lang/ja/auth.php`、`lang/ja/validation.php` | [validation.md](validation.md) の「日本語化」 | 新規 |
+| 言語 | `lang/ja/auth.php`、`lang/ja/validation.php`、`lang/ja.json` | [validation.md](validation.md) の「日本語化」 | 新規 |
 | 環境 | `.env.example` | Sail の値（`DB_HOST=mysql` など）に合わせ、README の手順どおりにコピーして、そのまま使えるようにする | 変更 |
 | | `vite.config.js`、`compose.yaml` | 初期構築で変更済み | — |
 | 文書 | `README.md` | 環境構築手順、ログイン情報（[development.md](development.md) の「提出物」） | 変更 |
@@ -109,7 +110,7 @@
 
 ### 依存の向き
 
-- コントローラーは FormRequest とモデルを使う。モデルはコントローラー・FormRequest を知らない。
+- コントローラーは FormRequest・Policy・モデルを使う。モデルはコントローラー・FormRequest・Policy を知らない。
 - 業務ルール（打刻の可否、時間の計算、申請の承認）はモデルに置く（D10）。
 - ビューに渡すのは、モデル・コレクション・配列だけにする。
 
