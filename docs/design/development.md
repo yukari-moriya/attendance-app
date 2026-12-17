@@ -33,7 +33,7 @@
 | `config/app.php` | `timezone` は `Asia/Tokyo`、`locale` は `ja`、`faker_locale` は `ja_JP` にする。`fallback_locale` は `en` のままにする（日本語のファイルにない文言は、英語で出す） |
 | `.env.example` | DB の値を環境構築手順 4 と同じにする（`DB_HOST=mysql`、`DB_USERNAME=sail`、`DB_PASSWORD=password`）。メールの値（`MAIL_HOST=mailpit`、`MAIL_PORT=1025`）は今のままでよい |
 | `AppServiceProvider` | `Model::preventLazyLoading(! app()->isProduction())` を足す（D13） |
-| `lang/` | `sail artisan lang:publish` で英語のファイルを出し、日本語のファイルを足す（[validation.md](validation.md) の「日本語化」） |
+| `lang/` | 日本語のファイルを足す（[validation.md](validation.md) の「日本語化」）。英語のファイルは出さない（`lang:publish` はしない）。日本語のファイルにない文言は、Laravel 本体の英語のファイルから出る |
 | 使わないファイル | README の「モジュール構成」の「削除」の行のとおり消す（D12）。`welcome` を返す `/` のルートと、`vite.config.js` のコメントアウトした行（レポートの CSS）も消す |
 | Fortify | `sail composer require laravel/fortify` で足す（D1）。設定は [screens.md](screens.md) の「認証と権限」のとおり |
 
