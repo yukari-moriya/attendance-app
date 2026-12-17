@@ -37,7 +37,7 @@
                     </th>
                 </tr>
                 @foreach ($correctionRequests as $correctionRequest)
-                @if ($correctionRequest->status === '承認待ち')
+                @if ($correctionRequest->status === \App\Models\CorrectionRequest::STATUS_PENDING)
                 <tr class="table__row">
                     <td class="table__description">
                         <p class="table__description--item">{{ $correctionRequest->statusLabel() }}</p>
@@ -85,7 +85,7 @@
                     </th>
                 </tr>
                 @foreach ($correctionRequests as $correctionRequest)
-                @if ($correctionRequest->status === '承認済み')
+                @if ($correctionRequest->status === \App\Models\CorrectionRequest::STATUS_APPROVED)
                 <tr class="table__row">
                     <td class="table__description">
                         <p class="table__description--item">{{ $correctionRequest->statusLabel() }}</p>

@@ -20,14 +20,14 @@
             <input class="current-time__item" type="text" id="currentTime" value="{{ $formattedTime }}" readonly>
         </div>
         <div class="attendance__button">
-            @if($attendanceStatus === '勤務外')
+            @if($attendanceStatus === \App\Models\User::ATTENDANCE_STATUS_OFF_DUTY)
                 <button class="attendance__button--submit--clock-in" type="submit" name="action" value="clock_in">出勤</button>
-            @elseif($attendanceStatus === '出勤中')
+            @elseif($attendanceStatus === \App\Models\User::ATTENDANCE_STATUS_WORKING)
                 <button class="attendance__button--submit--clock-out" type="submit" name="action" value="clock_out">退勤</button>
                 <button class="attendance__button--submit--break-in" type="submit" name="action" value="start_break">休憩入</button>
-            @elseif($attendanceStatus === '休憩中')
+            @elseif($attendanceStatus === \App\Models\User::ATTENDANCE_STATUS_ON_BREAK)
                 <button class="attendance__button--submit--break-out" type="submit" name="action" value="end_break">休憩戻</button>
-            @elseif($attendanceStatus === '退勤済')
+            @elseif($attendanceStatus === \App\Models\User::ATTENDANCE_STATUS_CLOCKED_OUT)
                 <p class="attendance__message">お疲れ様でした。</p>
             @endif
         </div>

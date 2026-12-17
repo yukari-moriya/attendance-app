@@ -63,9 +63,9 @@
             </div>
         </div>
         <div class="applied-form__button">
-            @if ($correctionRequest->status === '承認待ち')
+            @if ($correctionRequest->status === \App\Models\CorrectionRequest::STATUS_PENDING)
             <button class="applied-form__button--submit" type="submit">承認</button>
-            @elseif ($correctionRequest->status === '承認済み')
+            @elseif ($correctionRequest->status === \App\Models\CorrectionRequest::STATUS_APPROVED)
             <p class="applied-form__item">承認済み</p>
             @endif
         </div>
