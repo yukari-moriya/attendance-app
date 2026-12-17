@@ -45,10 +45,10 @@
                 <p class="table__description--item">{{ $user->name }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendance->clock_in ? Carbon\Carbon::parse($attendance->clock_in)->format('H:i') : '' }}</p>
+                <p class="table__description--item">{{ $attendance->clock_in_at ? Carbon\Carbon::parse($attendance->clock_in_at)->format('H:i') : '' }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendance->clock_out ? Carbon\Carbon::parse($attendance->clock_out)->format('H:i') : '' }}</p>
+                <p class="table__description--item">{{ $attendance->clock_out_at ? Carbon\Carbon::parse($attendance->clock_out_at)->format('H:i') : '' }}</p>
             </td>
             <td class="table__description">
                 <p class="table__description--item">{{ $attendance->total_break_time ? Carbon\Carbon::parse($attendance->total_break_time)->format('G:i') : '' }}</p>
