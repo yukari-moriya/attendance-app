@@ -28,10 +28,10 @@
 /* ───────────────────────────────────────────────────────────────── */
 /* すべての行を 2カラム Grid に切り替え */
 .form__group {
-    display: grid !important;
+    display: grid;
     grid-template-columns: 30% 1fr;
     align-items: center;
-    height: auto !important;
+    height: auto;
     /* 高さ固定を解除 */
     padding: 1rem 0;
     /* 上下余白を統一 */
@@ -52,7 +52,7 @@
 
 /* 入力グループ側は Flex のまま */
 .form__input-group {
-    display: flex !important;
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
@@ -124,10 +124,10 @@
 }
 
 .applied-form__group {
-    display: grid !important;
+    display: grid;
     grid-template-columns: 30% 1fr;
     align-items: center;
-    height: auto !important;
+    height: auto;
     padding: 1rem 0;
 }
 
@@ -143,7 +143,7 @@
 }
 
 .applied-form__input-group {
-    display: flex !important;
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
