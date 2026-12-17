@@ -22,7 +22,7 @@
                 <label class="applied-form__header">日付</label>
                 <div class="applied-form__input-group">
                     <input class="applied-form__input" type="text" value="{{ $correctionRequest->attendanceRecord->worked_on->format('Y年') }}" readonly>
-                    <input class="applied-form__input"  type="text"  value="{{ $correctionRequest->attendanceRecord->worked_on->format('n月j日') }}" readonly>
+                    <input class="applied-form__input" type="text" value="{{ $correctionRequest->attendanceRecord->worked_on->format('n月j日') }}" readonly>
                 </div>
             </div>
             <div class="applied-form__group">

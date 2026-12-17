@@ -62,7 +62,7 @@
     </table>
     <div class="csv-button">
         <form action="/export" method="post">
-        @csrf
+            @csrf
             <input type="hidden" name="user_id" value="{{ $user->id }}">
             <input type="hidden" name="year_month" value="{{ $month->format('Y-m') }}">
             <input class="csv-button__submit" type="submit" value="CSV出力">

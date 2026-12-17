@@ -41,8 +41,7 @@
                 <p class="table__description--item">{{ $attendanceRow['date'] }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRow['clock_in_at'] }}
-                </p>
+                <p class="table__description--item">{{ $attendanceRow['clock_in_at'] }}</p>
             </td>
             <td class="table__description">
                 <p class="table__description--item">{{ $attendanceRow['clock_out_at'] }}</p>

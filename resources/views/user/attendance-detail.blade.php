@@ -148,7 +148,7 @@
                         <label class="form__header">備考</label>
                         <div class="form__input-group">
                             <input class="form__textarea readonly" value="{{ $detail['comment'] }}"
-                                readonly></input>
+                                readonly>
                         </div>
                     </div>
                 </div>
