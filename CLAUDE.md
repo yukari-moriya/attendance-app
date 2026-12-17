@@ -7,7 +7,8 @@ coachtech 勤怠管理アプリ（Laravel 10、PHP 8.2、MySQL 8.4、Laravel Sai
 - 返答は日本語で書く。
 - ファイルを書く・変える前に、中身か差分を見せて承認をもらう。コミットは承認のあとにする。
 - push・PR の作成・マージは、ユーザーに言われたときだけ行う。PR は、本文を見せて承認をもらってから作る。
-- 設計書（`docs/`）と `CLAUDE.md` の変更は、main に直接コミットする。実装は Issue ごとにブランチを作り、PR にする（`docs/design/development.md` の「Git の運用」）。
+- Issue に着手するときは `start-issue` スキル、PR を出すときとマージのあとは `open-pr` スキルの手順で進める。
+- 設計書（`docs/`）、`CLAUDE.md`、`.claude/` の変更は、main に直接コミットする。実装は Issue ごとにブランチを作り、PR にする（`docs/design/development.md` の「Git の運用」）。
 - 実装は設計書のとおりに行う。設計と違うことが必要になったら、実装する前に相談する。決まったら設計書を先に直して、main にコミットする。
 - 設計書に書かれていないことは、推奨を先頭に置いて質問する。設計書に答えがあることは聞かない。
 - 仕様にないことを自分で決めたときは、仕様から出てくることと分けて、自分の判断だと伝える。
@@ -21,7 +22,7 @@ coachtech 勤怠管理アプリ（Laravel 10、PHP 8.2、MySQL 8.4、Laravel Sai
 
 | やること | 読む設計書 |
 |---|---|
-| Issue に着手する | Issue の「参照」、README の決定事項と回答待ちの想定 |
+| Issue に着手する | Issue の「参照」、README の決定事項と回答待ちの想定、`database.md`・`screens.md` の「新旧の名前の対応」、`development.md` の「コーディング規約」 |
 | マイグレーション・モデル・ファクトリー・シーダー | `database.md`、`rules.md` |
 | ルート・コントローラー・ミドルウェア・Policy | `screens.md`（ルーティング、認証と権限、画面ごとの処理） |
 | 打刻・時間の計算・一覧・修正申請・承認 | `rules.md` |
