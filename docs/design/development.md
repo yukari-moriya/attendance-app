@@ -195,6 +195,8 @@ docker run --rm \
 ./vendor/bin/sail npm run dev
 ```
 
+`sail up -d` のあと、MySQL は初回の準備に 20 秒ほどかかり、その前に `migrate --seed` を実行すると `Connection refused` で失敗する。README には、そのときは少し待ってから `migrate --seed` をもう一度実行することを書く（コマンドは環境構築手順の 7 と同じままにする）。
+
 ### 提出前の確認
 
 - [ ] 新しくクローンしたフォルダで、README の手順どおりにシーディングまで通り、ブラウザで一般ユーザーと管理者がログインできる
