@@ -2,9 +2,21 @@
 
 [目次に戻る](README.md)
 
-テストケース一覧の ID 1〜15（15 項目・62 件）を、PHPUnit の Feature テストで書く。書くのは、基本機能をすべて作ったあと（D11）。ID 16〜20 は、応用要件に着手するときにこの文書へ足す（D2・D11）。
+テストケース一覧の ID 1〜15（15 項目・62 件）を、PHPUnit の Feature テストで書く。ID 16〜20 は、応用要件に着手するときにこの文書へ足す（D2・D11）。
 
 ## テストの方針
+
+### 書く時期
+
+- 機能を作る Issue で、その機能のテストを書く（D11）。Issue ごとに `sail artisan test` で全部のテストを回し、前の Issue のテストも通ることを確かめる。
+- あとの Issue で作る画面を使うテストは、その画面を作る Issue で書く。
+
+| テスト | 使う画面 | 書く時期 |
+|---|---|---|
+| ID 6〜8 の、勤怠一覧画面で確かめる3件（`testShowsClockInTimeOnAttendanceList`・`testShowsBreakTimeOnAttendanceList`・`testShowsClockOutTimeOnAttendanceList`） | PG04 | 一般ユーザーの勤怠一覧を作るとき |
+| ID 11 の、管理者の画面を使う2件（`testCreatesCorrectionRequest`・`testShowsAllApprovedRequests`） | PG12・PG13 | 管理者の申請一覧・承認を作るとき |
+
+- 全テストに共通の準備（`tests/TestCase.php` の `setUp()`、`phpunit.xml`）は、最初にテストを書く Issue（認証）で行う。それより前の Issue は、テストがないので回さない。
 
 ### 実行環境
 

@@ -133,7 +133,7 @@
 - コミットの前に、変えたものに応じて次を通す。
   - PHP を変えたとき: `sail bin pint`
   - Blade・CSS を変えたとき: `sail npm run build`
-  - テストを書いたあと: `sail artisan test`
+  - PHP・Blade を変えたとき（最初のテストを書いたあと）: `sail artisan test`
 - `.env` はコミットしない（`.gitignore` に入っている）。
 
 ### PR

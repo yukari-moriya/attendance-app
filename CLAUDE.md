@@ -48,6 +48,6 @@ coachtech 勤怠管理アプリ（Laravel 10、PHP 8.2、MySQL 8.4、Laravel Sai
 
 - 名前は、仕様や提供 Blade の名前（`admin_status`、`clock_in`、application など）ではなく、`database.md`・`screens.md` の「新旧の名前の対応」の新しい名前を使う（D15）。
 - 今の日時は `now()`・`today()` で取る。`CarbonImmutable::now()` は、テストで日時を止められない（`rules.md` の「日付の区切り」）。
-- テスト（テストケース一覧の ID 1〜15）は、基本機能をすべて作ったあとにまとめて書く。機能の Issue では書かない（D11）。
+- テスト（テストケース一覧の ID 1〜15）は、その機能を作る Issue で書く。あとの Issue で作る画面を使うテストは、その画面を作る Issue で書く（D11、`testing.md` の「書く時期」）。
 - テストケース一覧の誤記は、`testing.md` の「テストケース一覧の読み替え」のとおりに読む。
 - 応用要件（★）は、基本要件をすべて作ってから着手する（D2）。advanced ブランチを取り込むときは `resources/` を上書きせず、レポートの Blade と CSS だけを取り込む（`development.md` の「応用要件に着手するとき」）。
