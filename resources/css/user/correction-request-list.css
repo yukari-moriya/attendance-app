@@ -66,8 +66,8 @@
     display: none;
 }
 
-#tab1:checked~#content1,
-#tab2:checked~#content2 {
+.correction-request__tab--input--pending:checked~.tab__content--pending,
+.correction-request__tab--input--approved:checked~.tab__content--approved {
     display: block;
 }
 
