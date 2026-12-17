@@ -1,7 +1,7 @@
 @extends('layouts.admin-app')
 
 @section('css')
-    @vite('resources/css/admin/admin-detail.css')
+    @vite('resources/css/admin/attendance-detail.css')
 @endsection
 
 @section('content')

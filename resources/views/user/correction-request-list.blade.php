@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('css')
-@vite('resources/css/user/user-application-list.css')
+@vite('resources/css/user/correction-request-list.css')
 @endsection
 
 @section('content')

@@ -1,7 +1,7 @@
 @extends('layouts.admin-app')
 
 @section('css')
-@vite('resources/css/admin/admin-application-detail.css')
+@vite('resources/css/admin/correction-request-approval.css')
 @endsection
 
 @section('content')
