@@ -2,7 +2,7 @@
 
 [目次に戻る](README.md)
 
-画面の一覧とパスは画面設計（PG01〜PG13）に従う（D14・D16）。画面は提供 Blade を直して使う。名前は規約に合わせて直し、見た目は変えない（D15）。業務ルールは [rules.md](rules.md)、入力の検証は [validation.md](validation.md) に書く。
+画面の一覧とパスは画面設計（PG01〜PG13）に従う（D14・D16）。画面は提供 Blade・CSS を使う。提供物なので、直すのは、規約に合わないところ（D15）、画面設計と違うところ（D14）、そのままでは正しく動かないところだけにし、見た目は変えない。コントローラーとモデルは、提供 Blade が使う形で値を渡す。業務ルールは [rules.md](rules.md)、入力の検証は [validation.md](validation.md) に書く。
 
 ## ルーティング
 
@@ -25,7 +25,7 @@
 | — | POST | `/admin/logout` | Fortify の `AuthenticatedSessionController@destroy` | `auth` | `admin.logout` |
 | PG08 日次勤怠一覧 | GET | `/admin/attendance/list` | `Admin\AttendanceRecordController@listDaily` | `auth`、`role:admin` | `admin.attendance-records.list-daily` |
 | PG09 勤怠詳細 | GET | `/admin/attendance/{attendanceRecord}` | `Admin\AttendanceRecordController@show` | `auth`、`role:admin` | `admin.attendance-records.show` |
-| | PATCH | `/admin/attendance/{attendanceRecord}` | `Admin\AttendanceRecordController@update` | `auth`、`role:admin` | `admin.attendance-records.update` |
+| | POST | `/admin/attendance/{attendanceRecord}` | `Admin\AttendanceRecordController@update` | `auth`、`role:admin` | `admin.attendance-records.update` |
 | PG10 スタッフ一覧 | GET | `/admin/staff/list` | `Admin\StaffController@list` | `auth`、`role:admin` | `admin.staff.list` |
 | PG11 スタッフ別勤怠一覧 | GET | `/admin/attendance/staff/{user}` | `Admin\StaffAttendanceController@listMonthly` | `auth`、`role:admin` | `admin.staff-attendance.list-monthly` |
 | PG13 修正申請承認 | GET | `/stamp_correction_request/approve/{correctionRequest}` | `Admin\CorrectionApprovalController@show` | `auth`、`role:admin` | `admin.correction-requests.show` |
@@ -35,8 +35,8 @@
 - ID の部分には `whereNumber()` を付ける。`/admin/attendance/list` と `/admin/attendance/staff/{user}` を、`/admin/attendance/{attendanceRecord}` と取り違えないようにするため。
 - Fortify が登録するルート（`/register`、`/login`、`/logout`）は、Fortify にまかせる。`/admin/login` と `/admin/logout` は、Fortify のコントローラーを指すルートを `routes/web.php` に足す（D6）。`/admin/login` の POST には、`/login` と同じログインの回数制限（`throttle:login`）を付ける。
 - 月次一覧は `?month=2026-12`、日次一覧は `?date=2026-12-16` で表示する期間を受け取る。形式が正しくないときは、今月・今日を出す。名前は応用の公開 API（FN058）の `month`・`date` とそろえる。
-- 管理者の直接修正は、更新なので PATCH にする（Blade のフォームに `@method('PATCH')` を足す）。
-- 提供 Blade の URL は、ルート名を使う `route()` に直す（D14）。
+- 管理者の直接修正は、提供 Blade のフォームのとおり POST で受ける。
+- 提供 Blade の URL は、パスの文字列のまま、画面設計のパスに直す（D14）。`route()` には直さない。
 
 ## 画面遷移図
 
@@ -105,18 +105,18 @@ flowchart LR
 | 画面 | アクション | 処理 |
 |---|---|---|
 | — | `HomeController@redirect` | 未ログインなら PG02、一般ユーザーなら PG03、管理者なら PG08 へ移す（B8） |
-| PG03 | `StampController@show` | ログイン中のユーザーの打刻ステータス（[rules.md](rules.md)）と、今の日時を Blade に渡す |
+| PG03 | `StampController@show` | ログイン中のユーザーの打刻ステータス（[rules.md](rules.md)）と、今日の日付・今の時刻を Blade に渡す |
 | | `StampController@store` | `StampRequest` で、押した打刻が今のステータスで押せるか確かめ、`clockIn()`・`clockOut()`・`startBreak()`・`endBreak()` のどれかを呼ぶ |
 | PG04 | `AttendanceRecordController@listMonthly` | 表示月の、ログイン中のユーザーの勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
 | PG05 | `AttendanceRecordController@show` | `AttendanceRecordPolicy` の `view` で、自分の勤怠か確かめる。承認待ちの申請があれば申請の内容を、なければ今の勤怠を、詳細として組み立てる（`toDetail()`） |
 | | `CorrectionRequestController@store` | `AttendanceRecordPolicy` の `requestCorrection` で、自分の勤怠か確かめる。承認待ちの申請があれば、何もせず PG05 へ戻す（D17）。`AttendanceDetailRequest` で検証し、`CorrectionRequest::createWithBreaks()` で申請を作る |
-| PG06・PG12 | `CorrectionRequestController@list` | 一般ユーザーなら自分の申請を、管理者なら全一般ユーザーの申請を、承認待ちと承認済みに分け、申請日時の古い順に読む |
-| PG08 | `Admin\AttendanceRecordController@listDaily` | 表示日の、一般ユーザーの勤怠を組み立てる（`AttendanceRecord::dailyRows()`） |
+| PG06・PG12 | `CorrectionRequestController@list` | 一般ユーザーなら自分の申請を、管理者なら全一般ユーザーの申請を、申請日時の古い順に読む。承認待ち・承認済みのタブへの振り分けは、Blade が申請の状態で行う |
+| PG08 | `Admin\AttendanceRecordController@listDaily` | 一般ユーザーと、表示日の勤怠を読む。ユーザーと勤怠の突き合わせは、提供 Blade が行う |
 | PG09 | `Admin\AttendanceRecordController@show` | 今の勤怠を詳細として組み立てる（`toDetail()`） |
 | | `Admin\AttendanceRecordController@update` | `AttendanceDetailRequest` で検証し、`updateWithBreaks()` で勤怠と休憩を書き換える |
 | PG10 | `Admin\StaffController@list` | 一般ユーザーをユーザー ID の順に読む（`User::staff()`） |
 | PG11 | `Admin\StaffAttendanceController@listMonthly` | 選んだ一般ユーザーの、表示月の勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
-| PG13 | `Admin\CorrectionApprovalController@show` | 申請の内容を詳細として組み立てる（`toDetail()`） |
+| PG13 | `Admin\CorrectionApprovalController@show` | 申請を、勤怠と休憩と一緒に読む（提供 Blade が申請のモデルを直接使う） |
 | | `Admin\CorrectionApprovalController@approve` | 承認待ちなら `approve()` を呼ぶ。承認済みなら何もしない（D17） |
 
 - 一覧と詳細では、使うリレーションを `with()` で先に読む（D13）。
@@ -128,35 +128,40 @@ flowchart LR
 |---|---|---|
 | `user/stamp` | `$attendanceStatus` | 打刻ステータスの定数の値（`User::ATTENDANCE_STATUS_*`）。ボタンの出し分けに使う |
 | | `$attendanceStatusLabel` | 打刻ステータスの文言 |
-| | `$now` | 今の日時（`CarbonImmutable`） |
+| | `$formattedDate`、`$formattedTime` | 今日の日付（`2026年12月16日(水)`）と、今の時刻（`09:00`） |
 | `user/attendance-list`、`admin/staff-attendance-list` | `$month` | 表示月の1日（`CarbonImmutable`） |
 | | `$previousMonth`、`$nextMonth` | 前月・翌月（`2026-11` の形の文字列） |
 | | `$attendanceRows` | `User::monthlyAttendanceRows()` の結果 |
 | `admin/staff-attendance-list` | `$user` | 選んだ一般ユーザー |
-| `user/attendance-detail` | `$attendanceRecord` | 勤怠（送信先の URL に使う） |
+| `user/attendance-detail` | `$user` | ログイン中のユーザー（名前に使う） |
+| | `$attendanceRecord` | 勤怠（送信先の URL に使う） |
 | | `$detail` | 承認待ちの申請があれば `CorrectionRequest::toDetail()`、なければ `AttendanceRecord::toDetail()` の結果 |
 | | `$hasPendingCorrectionRequest` | 承認待ちの申請があるか |
-| `admin/attendance-detail` | `$attendanceRecord` | 勤怠（送信先の URL に使う） |
+| `admin/attendance-detail` | `$user` | 勤怠の一般ユーザー（名前に使う） |
+| | `$attendanceRecord` | 勤怠（送信先の URL に使う） |
 | | `$detail` | `AttendanceRecord::toDetail()` の結果 |
-| `user/correction-request-list`、`admin/correction-request-list` | `$pendingCorrectionRequests`、`$approvedCorrectionRequests` | 承認待ち・承認済みの申請。勤怠とユーザーを先に読んでおく |
+| `user/correction-request-list` | `$user` | ログイン中のユーザー（名前に使う） |
+| `user/correction-request-list`、`admin/correction-request-list` | `$correctionRequests` | 申請。勤怠を先に読んでおく（管理者の画面では、勤怠のユーザーも） |
 | `admin/attendance-list` | `$date` | 表示日（`CarbonImmutable`） |
 | | `$previousDay`、`$nextDay` | 前日・翌日（`2026-12-15` の形の文字列） |
-| | `$attendanceRows` | `AttendanceRecord::dailyRows()` の結果 |
+| | `$users` | 一般ユーザー（ユーザー ID の順） |
+| | `$attendanceRecords` | 表示日の、一般ユーザーの勤怠。休憩を先に読んでおく |
 | `admin/staff-list` | `$users` | 一般ユーザー |
-| `admin/correction-request-approval` | `$correctionRequest` | 申請（送信先の URL と、承認待ちかどうかに使う） |
-| | `$detail` | `CorrectionRequest::toDetail()` の結果 |
+| `admin/correction-request-approval` | `$user` | 申請した一般ユーザー（名前に使う） |
+| | `$correctionRequest` | 申請。勤怠と休憩を先に読んでおく |
 
 表示用に組み立てるメソッド（D10）:
 
 | メソッド | 返すもの |
 |---|---|
-| `AttendanceRecord::toListRow(): array` | 一覧の1行。`attendance_record_id`、`clock_in_at`（`09:00`）、`clock_out_at`、`total_break_time`（`1:00`）、`total_work_time`。空にするかどうかは [rules.md](rules.md) の「一覧に出す範囲」のとおり |
-| `User::monthlyAttendanceRows(CarbonImmutable $month): Collection` | 表示月の1日から末日までの各日。`date`（`CarbonImmutable`）と、その日の勤怠の `toListRow()`。勤怠がない日は、`date` 以外を空にする。PG04・PG11 と、応用の CSV 出力で使う |
-| `AttendanceRecord::dailyRows(CarbonImmutable $date): Collection`（static） | 表示日の勤怠がある一般ユーザーごとに、`name` と `toListRow()`。ユーザー ID の順 |
-| `AttendanceRecord::toDetail(): array`、`CorrectionRequest::toDetail(): array` | 詳細画面の中身。`name`、`worked_on`（`CarbonImmutable`）、`clock_in_at`、`clock_out_at`（`09:00`）、`breaks`（`started_at`・`ended_at` の組の配列）、`comment`。2つのモデルで同じキーにして、同じ Blade で出せるようにする |
+| `AttendanceRecord` のアクセサ `total_break_time`・`total_time` | 一覧に出す休憩・合計（`1:00`）。空にするときは `null`。空にするかどうかは [rules.md](rules.md) の「一覧に出す範囲」のとおり。PG08 の Blade と `toListRow()` で使う |
+| `AttendanceRecord::toListRow(): array` | 一覧の1行。`id`、`clock_in_at`（`09:00`）、`clock_out_at`、`total_break_time`、`total_time` |
+| `User::monthlyAttendanceRows(CarbonImmutable $month): Collection` | 表示月の1日から末日までの各日。`date`（`12/16(水)`）と、その日の勤怠の `toListRow()`。勤怠がない日は、`date` 以外を空にする。PG04・PG11 と、応用の CSV 出力で使う |
+| `AttendanceRecord::toDetail(): array`、`CorrectionRequest::toDetail(): array` | 勤怠詳細（PG05・PG09）の中身。`year`（`2026年`）、`date`（`12月16日`）、`clock_in_at`、`clock_out_at`（`09:00`）、`breaks`（`started_at`・`ended_at` の組の配列）、`comment`。2つのモデルで同じキーにして、PG05 で承認待ちの申請の内容を同じ Blade で出せるようにする |
 
-- キーはカラム名とフォームの名前にそろえ、スネークケースにする。Blade では `old('clock_in_at', $detail['clock_in_at'])` のように、入力し直した値と並べて使う。
-- 休憩の空の1行（FN026）は、Blade で足す。
+- キーは提供 Blade のキーを使う。ただし時刻のキーは、カラム名とフォームの名前にそろえる（`clock_in` → `clock_in_at` など。「新旧の名前の対応」）。Blade では `old('clock_in_at', $detail['clock_in_at'])` のように、入力し直した値と並べて使う。
+- 値をどこで整えるかは、提供 Blade に合わせる。提供 Blade が整えた文字列をそのまま出しているところ（打刻画面の日付・時刻、月次一覧の日付・時刻、勤怠詳細の日付・時刻）は PHP で整えて渡し、提供 Blade が `format()` で整えているところ（一覧の休憩・合計、日次一覧の時刻、申請一覧と承認画面の日付・時刻）は Blade で整える。
+- 休憩の空の1行（FN026）は、提供 Blade が足している。
 
 表示の形式:
 
@@ -178,7 +183,7 @@ flowchart LR
 
 ## 新旧の名前の対応
 
-提供 Blade・CSS の名前を、規約に合わせて次のように変える（D15）。DB とモデルの名前の対応は [database.md](database.md) に書く。
+提供 Blade・CSS の名前を、規約に合わせて次のように変える（D15）。ここにない名前（`$formattedDate`、配列のキーの `date`・`year`・`id`・`total_time` など）は、提供のまま使う。DB とモデルの名前の対応は [database.md](database.md) に書く。
 
 **Blade と CSS のファイル名**（CSS は Blade と同じ名前にし、`vite.config.js` も直す）
 
@@ -203,16 +208,15 @@ flowchart LR
 | 提供 Blade の名前 | 新しい名前 | 場所 |
 |---|---|---|
 | `$user->attendance_status` | `$attendanceStatus`・`$attendanceStatusLabel` | PG03 |
-| `$formattedDate`・`$formattedTime` | `$now` | PG03 |
 | 打刻の `action` の値 `break_in`・`break_out` | `start_break`・`end_break` | PG03 のフォーム |
 | `$date`（表示月） | `$month` | PG04・PG11 |
 | `$formattedAttendanceRecords` | `$attendanceRows` | PG04・PG11 |
-| ループ変数 `$attendanceRecords` | `$attendanceRow` | PG11 |
-| `$users` と `$attendanceRecords` を Blade の中で突き合わせる `@php` | `$attendanceRows` | PG08 |
+| ループ変数 `$attendanceRecord`（PG04）・`$attendanceRecords`（PG11） | `$attendanceRow` | PG04・PG11 |
+| 配列のキー `clock_in`・`clock_out`、休憩の `break_in`・`break_out` | `clock_in_at`・`clock_out_at`、`started_at`・`ended_at` | PG04・PG05・PG09・PG11 |
 | `$data`（PG05）、配列の `$attendanceRecord`（PG09） | `$detail` | PG05・PG09 |
 | `$data['application']` | `$hasPendingCorrectionRequest` | PG05 |
-| `$formattedApplications`、`$applications` | `$pendingCorrectionRequests`・`$approvedCorrectionRequests` | PG06・PG12 |
-| `$application` | `$correctionRequest`・`$detail` | PG13 |
+| `$formattedApplications`、`$applications` と、そのループ変数 `$application` | `$correctionRequests`、`$correctionRequest` | PG06・PG12 |
+| `$application` | `$correctionRequest` | PG13 |
 | `new_clock_in`・`new_clock_out` | `clock_in_at`・`clock_out_at` | PG05・PG09 のフォーム |
 | `new_break_in[]`・`new_break_out[]` | `breaks[][started_at]`・`breaks[][ended_at]` | PG05・PG09 のフォーム |
 | 読み取り専用の欄の `name`（`name`・`new_date` など） | なし（送らない値なので消す） | PG05・PG09・PG13 |
