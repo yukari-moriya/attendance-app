@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('css')
-@vite('resources/css/user/user-attendance-list.css')
+@vite('resources/css/user/attendance-list.css')
 @endsection
 
 @section('content')
@@ -10,9 +10,9 @@
         <h1 class="content__header--item">勤怠一覧</h1>
     </div>
     <div class="content__menu">
-        <a class="previous-month" href="?date={{ $previousMonth }}">前月</a>
-        <p class="current-month">{{ $date->format('Y/m') }}</p>
-        <a class="next-month" href="?date={{ $nextMonth }}">翌月</a>
+        <a class="previous-month" href="?month={{ $previousMonth }}">前月</a>
+        <p class="current-month">{{ $month->format('Y/m') }}</p>
+        <a class="next-month" href="?month={{ $nextMonth }}">翌月</a>
     </div>
     <table class="table">
         <tr class="table__row">
@@ -35,27 +35,26 @@
                 <p class="table__header--item">詳細</p>
             </th>
         </tr>
-        @foreach($formattedAttendanceRecords as $attendanceRecord)
+        @foreach($attendanceRows as $attendanceRow)
         <tr class="table__row">
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRecord['date'] }}</p>
+                <p class="table__description--item">{{ $attendanceRow['date'] }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRecord['clock_in'] }}
-                </p>
+                <p class="table__description--item">{{ $attendanceRow['clock_in_at'] }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRecord['clock_out'] }}</p>
+                <p class="table__description--item">{{ $attendanceRow['clock_out_at'] }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRecord['total_break_time'] ? \Carbon\Carbon::parse($attendanceRecord['total_break_time'])->format('G:i') : '' }}</p>
+                <p class="table__description--item">{{ $attendanceRow['total_break_time'] ? \Carbon\Carbon::parse($attendanceRow['total_break_time'])->format('G:i') : '' }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRecord['total_time'] ? \Carbon\Carbon::parse($attendanceRecord['total_time'])->format('G:i') : '' }}</p>
+                <p class="table__description--item">{{ $attendanceRow['total_time'] ? \Carbon\Carbon::parse($attendanceRow['total_time'])->format('G:i') : '' }}</p>
             </td>
             <td class="table__description">
-                @if (!empty($attendanceRecord['id']))
-                <a class="table__item--detail-link" href="{{ url('/attendance/' . $attendanceRecord['id']) }}">詳細</a>
+                @if (!empty($attendanceRow['id']))
+                <a class="table__item--detail-link" href="{{ url('/attendance/detail/' . $attendanceRow['id']) }}">詳細</a>
                 @endif
             </td>
         </tr>

@@ -1,12 +1,10 @@
 /* ───────────────────────────────────────────────────────────────── */
 /* 全体レイアウト */
 .detail__content {
-    background: #f0eff2;
+    background: #F0EFF2;
     margin: 0 auto;
     max-width: 1540px;
-    min-height: 100vh;
     padding: 50px;
-    padding-top: 50px;
 }
 
 .detail__header {
@@ -22,24 +20,26 @@
 }
 
 .form__content {
-    background: #fff;
-    border: 1px solid #e1e1e1;
+    background: #FFF;
+    border: 1px solid #E1E1E1;
     border-radius: 10px;
 }
 
+/* ───────────────────────────────────────────────────────────────── */
+/* すべての行を 2カラム Grid に切り替え */
 .form__group {
     display: grid;
     grid-template-columns: 30% 1fr;
     align-items: center;
     height: auto;
-    /* 各行の上下に余白を取り、入力欄が区切り線に詰まらないようにする（管理者詳細と統一） */
     padding: 1rem 0;
 }
 
 .form__group:not(:first-of-type) {
-    border-top: 2px solid #e1e1e1;
+    border-top: 2px solid #E1E1E1;
 }
 
+/* ラベル側 */
 .form__header {
     color: #737373;
     font-weight: bold;
@@ -47,6 +47,7 @@
     width: 100%;
 }
 
+/* 入力グループ側は Flex のまま */
 .form__input-group {
     display: flex;
     align-items: center;
@@ -60,7 +61,7 @@
 
 .form__input,
 .form__textarea {
-    border: 1px solid #e1e1e1;
+    border: 1px solid #E1E1E1;
     border-radius: 4px;
     font-weight: bold;
 }
@@ -70,6 +71,7 @@
     padding: 5px;
     text-align: center;
     width: 80px;
+    min-width: 80px;
 }
 
 .form__textarea {
@@ -95,7 +97,7 @@
     background: #000;
     border-radius: 5px;
     border: none;
-    color: #fff;
+    color: #FFF;
     font-size: 16px;
     font-weight: bold;
     padding: 8px 35px;
@@ -109,8 +111,8 @@
 }
 
 .applied-form__content {
-    background: #fff;
-    border: 1px solid #e1e1e1;
+    background: #FFF;
+    border: 1px solid #E1E1E1;
     border-radius: 10px;
 }
 
@@ -123,7 +125,7 @@
 }
 
 .applied-form__group:not(:last-of-type) {
-    border-bottom: 2px solid #e1e1e1;
+    border-bottom: 2px solid #E1E1E1;
 }
 
 .applied-form__header {
@@ -145,7 +147,7 @@
 
 .applied-form__input,
 .applied-form__textarea {
-    border: 1px solid #e1e1e1;
+    border: 1px solid #E1E1E1;
     border-radius: 4px;
     font-weight: bold;
 }
@@ -168,19 +170,10 @@
     resize: none;
 }
 
-.applied-form__text {
-    margin-top: 10px;
-    text-align: right;
-}
-
-.applied-form__text--item {
-    color: #ff0000;
-}
-
 /* ───────────────────────────────────────────────────────────────── */
 /* バリデーション・メッセージ */
 .error-message {
-    color: #ff0000;
+    color: #FF0000;
     margin-bottom: 10px;
     display: flex;
     justify-content: space-between;
@@ -198,7 +191,7 @@
 
 .readonly-message::before {
     color: rgba(255, 0, 0, 0.5);
-    content: "*";
+    content: '*';
     font-weight: bold;
 }
 

@@ -1,20 +1,20 @@
 @extends('layouts.admin-app')
 
 @section('css')
-@vite('resources/css/admin/admin-application-list.css')
+@vite('resources/css/admin/correction-request-list.css')
 @endsection
 
 @section('content')
-<div class="application-list__content">
+<div class="correction-request-list__content">
     <div class="content__header">
         <h1 class="content__header--item">申請一覧</h1>
     </div>
-    <div class="application__tab">
-        <input class="application__tab--input" id="tab1" type="radio" name="tab_item" checked>
-        <label class="application__tab--label" for="tab1">承認待ち</label>
-        <input class="application__tab--input" id="tab2" type="radio" name="tab_item">
-        <label class="application__tab--label" for="tab2">承認済み</label>
-        <div class="tab__content" id="content1">
+    <div class="correction-request__tab">
+        <input class="correction-request__tab--input correction-request__tab--input--pending" id="pending-tab" type="radio" name="tab_item" checked>
+        <label class="correction-request__tab--label" for="pending-tab">承認待ち</label>
+        <input class="correction-request__tab--input correction-request__tab--input--approved" id="approved-tab" type="radio" name="tab_item">
+        <label class="correction-request__tab--label" for="approved-tab">承認済み</label>
+        <div class="tab__content tab__content--pending">
             <table class="table">
                 <tr class="table__row">
                     <th class="table__header">
@@ -36,33 +36,33 @@
                         <p class="table__header--item">詳細</p>
                     </th>
                 </tr>
-                @foreach ($applications as $application)
-                @if ($application->approval_status === '承認待ち')
+                @foreach ($correctionRequests as $correctionRequest)
+                @if ($correctionRequest->status === \App\Models\CorrectionRequest::STATUS_PENDING)
                 <tr class="table__row">
                     <td class="table__description">
-                        <p class="table__description--item">{{ $application->approval_status }}</p>
+                        <p class="table__description--item">{{ $correctionRequest->statusLabel() }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ $application->user->name }}</p>
+                        <p class="table__description--item">{{ $correctionRequest->attendanceRecord->user->name }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ \Carbon\Carbon::parse($application->AttendanceRecord->date)->format('Y/m/d') }}</p>
+                        <p class="table__description--item">{{ \Carbon\Carbon::parse($correctionRequest->attendanceRecord->worked_on)->format('Y/m/d') }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ $application->comment }}</p>
+                        <p class="table__description--item">{{ $correctionRequest->comment }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ \Carbon\Carbon::parse($application->application_date)->format('Y/m/d') }}</p>
+                        <p class="table__description--item">{{ \Carbon\Carbon::parse($correctionRequest->created_at)->format('Y/m/d') }}</p>
                     </td>
                     <td class="table__description">
-                        <a class="table__item--detail-link" href="{{ url('/stamp_correction_request/approve/' . $application['id']) }}">詳細</a>
+                        <a class="table__item--detail-link" href="{{ url('/stamp_correction_request/approve/' . $correctionRequest['id']) }}">詳細</a>
                     </td>
                 </tr>
                 @endif
                 @endforeach
             </table>
         </div>
-        <div class="tab__content" id="content2">
+        <div class="tab__content tab__content--approved">
             <table class="table">
                 <tr class="table__row">
                     <th class="table__header">
@@ -84,26 +84,26 @@
                         <p class="table__header--item">詳細</p>
                     </th>
                 </tr>
-                @foreach ($applications as $application)
-                @if ($application->approval_status === '承認済み')
+                @foreach ($correctionRequests as $correctionRequest)
+                @if ($correctionRequest->status === \App\Models\CorrectionRequest::STATUS_APPROVED)
                 <tr class="table__row">
                     <td class="table__description">
-                        <p class="table__description--item">{{ $application->approval_status }}</p>
+                        <p class="table__description--item">{{ $correctionRequest->statusLabel() }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ $application->user->name }}</p>
+                        <p class="table__description--item">{{ $correctionRequest->attendanceRecord->user->name }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ \Carbon\Carbon::parse($application->AttendanceRecord->date)->format('Y/m/d') }}</p>
+                        <p class="table__description--item">{{ \Carbon\Carbon::parse($correctionRequest->attendanceRecord->worked_on)->format('Y/m/d') }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ $application->comment }}</p>
+                        <p class="table__description--item">{{ $correctionRequest->comment }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ \Carbon\Carbon::parse($application->application_date)->format('Y/m/d') }}</p>
+                        <p class="table__description--item">{{ \Carbon\Carbon::parse($correctionRequest->created_at)->format('Y/m/d') }}</p>
                     </td>
                     <td class="table__description">
-                        <a class="table__item--detail-link" href="{{ url('/stamp_correction_request/approve/' . $application['id']) }}">詳細</a>
+                        <a class="table__item--detail-link" href="{{ url('/stamp_correction_request/approve/' . $correctionRequest['id']) }}">詳細</a>
                     </td>
                 </tr>
                 @endif
