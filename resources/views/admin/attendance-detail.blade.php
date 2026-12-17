@@ -51,7 +51,7 @@
                         </div>
                     </div>
 
-                    {{-- 休憩は「休憩」「休憩1」「休憩2」…とセクションを分けて表示 --}}
+                    {{-- 休憩は「休憩」「休憩2」「休憩3」…とセクションを分けて表示 --}}
                     @php
                         $breaks = (isset($detail['breaks']) && is_array($detail['breaks']))
                             ? $detail['breaks'] : [];

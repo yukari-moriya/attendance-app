@@ -13,7 +13,6 @@
             @csrf
 
             @if (! $hasPendingCorrectionRequest)
-                {{-- 承認待ちが無い場合：修正フォーム --}}
                 <div class="form__content">
                     <div class="form__group">
                         <label class="form__header" for="name">名前</label>
@@ -105,7 +104,6 @@
                 </div>
 
             @else
-                {{-- 承認待ちあり：閲覧のみ --}}
                 <div class="form__content">
                     <div class="form__group">
                         <label class="form__header">名前</label>

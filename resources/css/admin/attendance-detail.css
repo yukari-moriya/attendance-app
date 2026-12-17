@@ -32,9 +32,7 @@
     grid-template-columns: 30% 1fr;
     align-items: center;
     height: auto;
-    /* 高さ固定を解除 */
     padding: 1rem 0;
-    /* 上下余白を統一 */
 }
 
 .form__group:not(:first-of-type) {
@@ -47,7 +45,6 @@
     font-weight: bold;
     padding-left: 80px;
     width: 100%;
-    /* Grid で幅は自動制御されるので指定不要 */
 }
 
 /* 入力グループ側は Flex のまま */
@@ -56,13 +53,9 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    /* 項目間の隙間 */
     margin: 0 auto;
-    /* 中央寄せ */
     padding: 0;
-    /* 余白リセット */
     width: auto;
-    /* 幅は中身に合わせる */
     min-width: 200px;
 }
 
