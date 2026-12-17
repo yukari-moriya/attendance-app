@@ -1,0 +1,208 @@
+# 開発の進め方
+
+[目次に戻る](README.md)
+
+開発環境、初期構築、コーディング規約、Git の運用、応用要件に着手するときの注意、提出物をまとめる。
+
+## 開発環境
+
+| 項目 | 内容 |
+|---|---|
+| 必要なもの | Docker（Docker Desktop など）と Git。Windows では WSL2 の中で作業する |
+| 起動 | Laravel Sail。コマンドは `./vendor/bin/sail` で動かす。この文書では `sail` と書く（エイリアス `alias sail='[ -f sail ] && bash sail \|\| bash vendor/bin/sail'`） |
+| コンテナ | `laravel.test`（PHP 8.2）、`mysql`（MySQL 8.4）、`mailpit`、`phpmyadmin` |
+| URL | アプリ http://localhost 、phpMyAdmin http://localhost:8080 、Mailpit http://localhost:8025 |
+| DB | 開発用は `laravel`、テスト用は `testing`（[testing.md](testing.md) の「実行環境」） |
+
+バージョンは README の「技術スタック」に書く。
+
+## 初期構築
+
+### 済んでいること
+
+環境構築手順の 1〜6 は、リポジトリの最初のコミットで済んでいる。
+
+- Laravel 10（導入時点で 10.50.5）を作り、Sail（mysql・mailpit、PHP 8.2）を入れ、`compose.yaml` に phpMyAdmin を足した。
+- 提供リポジトリの basic ブランチから `resources/` と `public/images/` を取り込み、`vite.config.js` を環境構築手順 6 のとおりにした。
+
+### 初期設定で行うこと
+
+| 対象 | 内容 |
+|---|---|
+| `public/` | Laravel の初期ファイル（`index.php`、`.htaccess`、`favicon.ico`、`robots.txt`）が抜けているので、Laravel 10 の初期状態から戻す。`index.php` がないと、ブラウザで画面を開けない |
+| `config/app.php` | `timezone` は `Asia/Tokyo`、`locale` は `ja`、`faker_locale` は `ja_JP` にする。`fallback_locale` は `en` のままにする（日本語のファイルにない文言は、英語で出す） |
+| `.env.example` | DB の値を環境構築手順 4 と同じにする（`DB_HOST=mysql`、`DB_USERNAME=sail`、`DB_PASSWORD=password`）。メールの値（`MAIL_HOST=mailpit`、`MAIL_PORT=1025`）は今のままでよい |
+| `AppServiceProvider` | `Model::preventLazyLoading(! app()->isProduction())` を足す（D13） |
+| `lang/` | `sail artisan lang:publish` で英語のファイルを出し、日本語のファイルを足す（[validation.md](validation.md) の「日本語化」） |
+| 使わないファイル | README の「モジュール構成」の「削除」の行のとおり消す（D12）。`welcome` を返す `/` のルートと、`vite.config.js` のコメントアウトした行（レポートの CSS）も消す |
+| Fortify | `sail composer require laravel/fortify` で足す（D1）。設定は [screens.md](screens.md) の「認証と権限」のとおり |
+
+## コーディング規約
+
+コーディング規約（Notion）の内容と、このプロジェクトでの当てはめ方。提供 Blade・CSS と、仕様や提供 Blade が決めている名前にも当てはめる（D15）。
+
+### PHP のフォーマットと構造
+
+- インデントは 4 スペースにする。
+- 関連するコードのまとまりの間に、空行を入れる。
+- 1つのファイルには、1つの目的や機能のコードだけを書く。
+- クラスは 200 行以内、関数は 80 行以内にする。
+- 整形は Laravel Pint（Laravel 10 に入っている）で行う。設定ファイルは置かず、初期設定（`laravel` プリセット）を使う。
+
+### 命名
+
+| 対象 | 表記 | 例 |
+|---|---|---|
+| 変数・関数・メソッド | キャメルケース | `$userName`、`calculateTotalScore()` |
+| クラス | パスカルケース | `UserAccount` |
+| 定数 | 大文字のスネークケース | `MAX_ATTEMPTS` |
+| ファイル（モデル・コントローラー・FormRequest・シーダー） | パスカルケース | `AttendanceRecord.php` |
+| ファイル（マイグレーション） | スネークケース | `create_attendance_records_table` |
+
+共通事項:
+
+- 正しい英単語と文法を使う（`registUser` ではなく `registerUser`）。ローマ字は使わない。
+- 省略しない（`errMsg` ではなく `errorMessage`）。
+- 同じ言葉は同じ意味で使う。
+- 重ねて書かない（`Resource::$resourceName` ではなく `Resource::$name`）。
+
+変数・プロパティ:
+
+- 名詞で終わる名詞句にする。配列とコレクションは複数形にする。
+- 真偽値は `is`・`can` で始め、肯定形にする（`isNotActive` ではなく `isActive`）。
+- 日時は `At`、日付は `On` で終える（`clockInAt`、`workedOn`）。
+- 形容詞は名詞の前に置く（`deletedPlayers`）。
+- 表示するかは `show` ＋名詞、有効かは名詞＋ `Enabled`、あるかは名詞＋ `Exists`、含むかは `has`・`contains` ＋名詞にする。
+
+関数・メソッド:
+
+- 動詞で始め、動詞＋目的語にする（`sortCategories()`）。名前で、していることをすべて表す。
+- 変換は `to` ＋名詞にする（`toMinutes()`）。
+- 状態を変えるものは、動詞＋目的語＋形容詞にする（`setReceiptPrinted()`）。
+- 受け手を主語・目的語として読めるようにする（`$user->activate()`、`$user1->isEqualTo($user2)`）。引数は目的語として読めるようにする（`$user->takePartIn($tour)`）。
+- 副作用のない取得は、プロパティのような名前でよい（`fullName()`）。リレーション（`user()`、`breaks()`）もこれに当たる。
+
+規約の例外（D15）:
+
+- Laravel・Fortify が決めている名前（`rules()`、`messages()`、`$fillable`、`password_confirmation` など）
+- PHPUnit がテストを見つけるための、メソッド名の先頭の `test`（[testing.md](testing.md) の「名前の付け方」）
+- 応用の公開 API で、仕様が決めている名前
+
+### コードのクリーンさ
+
+- アーリーリターン: 条件を満たさない場合やエラーを先に確かめて返し、ネストを減らす。
+- マジックナンバーを避ける: 意味のある数字や文字列は定数にする（打刻ステータス・承認状態の値など）。
+- デッドコードを消す: 使っていない変数・関数・クラス・ファイルと、コメントアウトしたコードを残さない（D12）。使っていないクラスを `use` しない。
+- YAGNI: 今必要でない機能を足さない。
+- コメントは、コードを読んでも分からない理由だけに書く。処理をなぞるだけのコメントは書かない。
+- 全メソッドの型宣言と、主要なメソッドの PHPDoc は応用要件なので、応用に着手するときに足す（D2）。
+
+### HTML・CSS
+
+- CSS は、VS Code の拡張機能の Prettier で整形する（インデントは `.editorconfig` の 4 スペース）。Prettier は Blade を読めないので、Blade は手で同じ形にそろえる。
+- クラス名をタイプセレクタと組み合わせない（`div.error` ではなく `.error`）。
+- ID セレクタを使わない。
+- `!important` を使わない。上書きはセレクタの詳細度で行う。
+- 要素の意味に合ったタグを使う（リンクは `<a>`、送信は `<button>`）。
+- クラス名は、見た目ではなく目的を表す名前にし、短く、必要なだけ長くする。単語はハイフンで区切る（`.video-id`）。
+- 提供 CSS の BEM の形（`block__element--modifier`）は、そのまま使う。`__`・`--` は部分の区切りで、それぞれの部分の中の単語をハイフンで区切る。
+- 見た目は提供 Blade と変えない（D14・D15）。
+
+## Git の運用
+
+### ブランチ
+
+- 設計書（`docs/`）と `CLAUDE.md` の変更は、main に直接コミットする。
+- 実装は、Issue ごとにブランチを作る。ブランチ名は `feature/<Issue番号>-<内容>`（`<内容>` は英小文字とハイフンで短く。例: `feature/3-initial-setup`）。
+- 実装の途中で設計と違うことが必要になったら、先に設計書を直して main にコミットし、それからブランチで実装する。
+
+### コミット
+
+- メッセージは `<種類>: <何をしたか>` の形で、日本語で書く。必要なら、本文に箇条書きで中身を足す。
+
+| 種類 | 使うとき |
+|---|---|
+| `feat` | 機能を足す |
+| `fix` | 不具合を直す |
+| `refactor` | 動きを変えずにコードを直す（提供 Blade・CSS を規約に合わせる、など） |
+| `test` | テストを足す・直す |
+| `docs` | 設計書・README を書く・直す |
+| `chore` | 設定、パッケージ、使わないファイルの削除など |
+
+- Issue の「やること」の1項目を、1コミットにするのを基本にする。
+- コミットの前に、変えたものに応じて次を通す。
+  - PHP を変えたとき: `sail bin pint`
+  - Blade・CSS を変えたとき: `sail npm run build`
+  - テストを書いたあと: `sail artisan test`
+- `.env` はコミットしない（`.gitignore` に入っている）。
+
+### PR
+
+- main へのマージは、GitHub の PR で行う。
+- PR の本文は、概要・やったこと・確かめたことを書き、一番下に `Closes #<Issue番号>` を書く。マージすると Issue が閉じる。
+- マージしたら、main を pull し、マージしたブランチをローカルから消す。
+
+## 応用要件に着手するとき
+
+- 提供リポジトリの advanced ブランチは、basic ブランチに次の2つのファイルを足したもの。ほかの Blade・CSS・画像は basic と同じ。
+  - `resources/views/reports/index.blade.php`
+  - `resources/css/reports/index.css`
+- 環境構築手順は `resources/` を上書きコピーするとしているが、そうすると、規約に合わせて直した Blade・CSS が元に戻る。この2つのファイルだけを取り込む。
+- 取り込んだら、`vite.config.js` に `resources/css/reports/index.css` を足し、2つのファイルを規約に合わせて直す。
+- 応用で足すほかのこと（ルート、画面、公開 API の設計書 `api.md`、user1 のダミーデータ、型宣言と PHPDoc）は、README の「対象範囲」のとおり。
+
+## 提出物
+
+| 提出物 | 内容 |
+|---|---|
+| アプリ | GitHub のリポジトリ（main ブランチ） |
+| README.md | 次の「README に書くこと」 |
+| 基本設計書・テーブル仕様書 | 仕様スプレッドシートのシートを、設計書（[screens.md](screens.md)・[database.md](database.md)・[validation.md](validation.md)）の内容で埋める |
+| ER 図 | [database.md](database.md) の ER 図（mermaid）を、README にそのまま書く。テーブル仕様書には、表示した図のスクリーンショットを貼る。画像ファイルはリポジトリに置かない |
+
+### README に書くこと
+
+見出しは、開発プロセスの「README必要情報」に合わせる。
+
+| 見出し | 内容 |
+|---|---|
+| アプリケーション名 | coachtech 勤怠管理アプリ |
+| 環境構築 | 次の「クローンからの手順」 |
+| 使用技術（実行環境） | PHP 8.2、Laravel 10.x、Laravel Fortify 1.x、MySQL 8.4、Mailpit、Docker（Laravel Sail）、phpMyAdmin |
+| ER 図 | [database.md](database.md) と同じ mermaid の ER 図 |
+| URL | 開発環境 http://localhost/ 、phpMyAdmin http://localhost:8080/ 、Mailpit http://localhost:8025/ |
+| ログイン情報 | 一般ユーザー: `user1@example.com` / `password`、`user2@example.com` / `password`<br>管理者: `user3@example.com` / `password`（ログイン画面は http://localhost/admin/login ） |
+
+### クローンからの手順
+
+README の「環境構築」には、次の手順を書く。環境構築手順の 7 と同じコマンドで、クローンしたあとに要る手順（`.env` の作成と、`vendor/` を作るための `composer install`）を前に足したもの。
+
+```bash
+git clone https://github.com/yukari-moriya/attendance-app.git
+cd attendance-app
+cp .env.example .env
+docker run --rm \
+    -u "$(id -u):$(id -g)" \
+    -v "$(pwd):/var/www/html" \
+    -w /var/www/html \
+    laravelsail/php82-composer:latest \
+    composer install --ignore-platform-reqs
+./vendor/bin/sail up -d
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate --seed
+./vendor/bin/sail npm install
+./vendor/bin/sail npm run dev
+```
+
+### 提出前の確認
+
+- [ ] 新しくクローンしたフォルダで、README の手順どおりにシーディングまで通り、ブラウザで一般ユーザーと管理者がログインできる
+- [ ] `sail artisan test` がすべて通る
+- [ ] `sail bin pint --test` が通る
+- [ ] `sail npm run build` が通る
+- [ ] マイグレーションが、[database.md](database.md) のテーブル定義・テーブル仕様書・ER 図と一致している。README の ER 図が database.md と同じである
+- [ ] 基本設計書が、ルート・コントローラー・モデル・Blade・FormRequest と一致している
+- [ ] 使っていない `use`・ファイル・コメントアウトしたコードが残っていない
+- [ ] `composer.json` に増えたパッケージが `laravel/fortify` だけである（D1）
+- [ ] `.env` がコミットされていない
+- [ ] README に、一般ユーザーと管理者のログイン情報がある
