@@ -145,7 +145,6 @@ return [
 
     'maintenance' => [
         'driver' => 'file',
-        // 'store' => 'redis',
     ],
 
     /*
@@ -169,7 +168,6 @@ return [
          */
         AppServiceProvider::class,
         AuthServiceProvider::class,
-        // App\Providers\BroadcastServiceProvider::class,
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ])->toArray(),
@@ -186,7 +184,7 @@ return [
     */
 
     'aliases' => Facade::defaultAliases()->merge([
-        // 'Example' => App\Facades\Example::class,
+        //
     ])->toArray(),
 
 ];

@@ -22,7 +22,6 @@ export default defineConfig({
                 'resources/css/admin/admin-application-detail.css',
                 'resources/css/admin/staff-list.css',
                 'resources/css/admin/staff-attendance-list.css',
-                //'resources/css/reports/index.css', // ※ 応用（マイ勤怠レポート）用
             ],
             refresh: true,
         }),
