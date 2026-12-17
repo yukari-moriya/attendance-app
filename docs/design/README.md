@@ -103,7 +103,9 @@
 | 環境 | `.env.example` | Sail の値（`DB_HOST=mysql` など）に合わせ、README の手順どおりにコピーして、そのまま使えるようにする | 変更 |
 | | `vite.config.js`、`compose.yaml` | 初期構築で変更済み | — |
 | 文書 | `README.md` | 環境構築手順、ログイン情報（[development.md](development.md) の「提出物」） | 変更 |
-| テスト | [testing.md](testing.md) の「テスト一覧」の各ファイル | | 新規 |
+| テスト | `tests/Feature/` の各ファイル | [testing.md](testing.md) の「テスト一覧」 | 新規 |
+| | `tests/TestCase.php` | 全テストに共通の準備（`withoutVite()`、今の日時を止める）と、申請一覧のタブを分ける補助メソッド | 変更 |
+| | `phpunit.xml` | Unit のテストスイートを消す | 変更 |
 | 削除 | Fortify が生成する使わない Action とその登録、2段階認証用マイグレーション、`tests/Unit/ExampleTest.php`、`tests/Feature/ExampleTest.php`、`resources/views/welcome.blade.php`、Laravel の初期状態にある使わないファイル（`BroadcastServiceProvider`、`TrustHosts`、`routes/channels.php`）とコメントアウトしたコード（D12） | | 削除 |
 
 応用要件で足すファイルは、応用に着手するときにこの表へ足す。
@@ -148,7 +150,7 @@
 
 | 確認事項 | 想定 |
 |---|---|
-| B1 誤記 | 出勤・退勤のエラー文言は「出勤時間もしくは退勤時間が不適切な値です」、ステータスは「出勤中」とする |
+| B1 誤記 | 出勤・退勤のエラー文言は「出勤時間もしくは退勤時間が不適切な値です」、ステータスは「出勤中」とする。テストケース一覧の「翌月」のテスト（ID 9・14）は、翌月の情報が出ることを確かめる |
 | B2 一覧の休憩時刻 | 一覧では休憩の合計時間で確かめ、休憩ごとの時刻は詳細で確かめる |
 | B3 日付の区切り | 勤怠は出勤した日の記録とし、0時を過ぎたら翌日の「勤務外」から始める。日付をまたぐ勤務は対象外 |
 | B4 記録がない日 | 修正申請はできない |

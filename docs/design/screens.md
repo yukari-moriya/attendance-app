@@ -218,7 +218,9 @@ flowchart LR
 | 読み取り専用の欄の `name`（`name`・`new_date` など） | なし（送らない値なので消す） | PG05・PG09・PG13 |
 | `?date=`（表示月） | `?month=` | PG04・PG11 |
 | `Auth::user()->admin_status` | `Auth::user()->is_admin` | `layouts/admin-app` |
-| `id="tab1"` などの番号の ID | 中身を表す名前（D15。CSS の ID セレクターもやめる） | PG06・PG12 |
+| class の `application-list__content`、`application__tab`、`application__tab--input`、`application__tab--label` | `application` を `correction-request` に変える（`correction-request-list__content`、`correction-request__tab` など） | PG06・PG12 の Blade と CSS |
+| タブのラジオボタンの `id="tab1"`・`id="tab2"` | `id="pending-tab"`・`id="approved-tab"`（`label` の `for` も直す） | PG06・PG12 |
+| タブの中身の `id="content1"`・`id="content2"` と、CSS の ID セレクター（`#tab1:checked~#content1` など） | class で選ぶ。ラジオボタンに `correction-request__tab--input--pending`・`correction-request__tab--input--approved`、タブの中身に `tab__content--pending`・`tab__content--approved` を足す（D15）。`tab__content--approved` は、テストでタブの区切りにも使う（[testing.md](testing.md)） | PG06・PG12 |
 
 ## 操作確認表
 
