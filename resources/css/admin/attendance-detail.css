@@ -177,15 +177,6 @@
     resize: none;
 }
 
-.applied-form__text {
-    margin-top: 10px;
-    text-align: right;
-}
-
-.applied-form__text--item {
-    color: #FF0000;
-}
-
 /* ───────────────────────────────────────────────────────────────── */
 /* バリデーション・メッセージ */
 .error-message {
