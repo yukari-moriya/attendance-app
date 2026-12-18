@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -35,6 +37,21 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::loginView(function (Request $request) {
             return view($request->is('admin/login') ? 'admin.login' : 'user.login');
+        });
+
+        Fortify::authenticateUsing(function (Request $request) {
+            $user = User::where('email', $request->email)->first();
+
+            if (! $user || ! Hash::check($request->password, $user->password)) {
+                return null;
+            }
+
+            // 通すのは、管理者のログイン画面なら管理者だけ、一般ユーザーのログイン画面なら一般ユーザーだけ（D6・B8）
+            if ($user->is_admin !== $request->is('admin/login')) {
+                return null;
+            }
+
+            return $user;
         });
 
         RateLimiter::for('login', function (Request $request) {
