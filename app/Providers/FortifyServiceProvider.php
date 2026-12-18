@@ -33,8 +33,8 @@ class FortifyServiceProvider extends ServiceProvider
             return view('user.register');
         });
 
-        Fortify::loginView(function () {
-            return view('user.login');
+        Fortify::loginView(function (Request $request) {
+            return view($request->is('admin/login') ? 'admin.login' : 'user.login');
         });
 
         RateLimiter::for('login', function (Request $request) {
