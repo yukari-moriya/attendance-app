@@ -98,6 +98,7 @@
 | | `app/Providers/RouteServiceProvider.php` | `HOME = '/attendance'` | 変更 |
 | 設定 | `config/fortify.php` | 使う機能だけにする（[screens.md](screens.md) の「認証と権限」） | 生成後に変更 |
 | | `config/app.php` | タイムゾーン `Asia/Tokyo`、言語 `ja`、Faker の言語 `ja_JP` | 変更 |
+| | `pint.json` | `laravel` プリセットのまま、テストのメソッド名だけをキャメルケースにする | 新規 |
 | DB | マイグレーション（users を変更、4つ新規）、ファクトリー、シーダー | [database.md](database.md) | 新規・変更 |
 | 言語 | `lang/ja/auth.php`、`lang/ja/validation.php`、`lang/ja.json` | [validation.md](validation.md) の「日本語化」 | 新規 |
 | 環境 | `.env.example` | Sail の値（`DB_HOST=mysql` など）に合わせ、README の手順どおりにコピーして、そのまま使えるようにする | 変更 |

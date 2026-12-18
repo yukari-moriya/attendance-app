@@ -79,7 +79,7 @@
 ### 名前の付け方
 
 - ファイルは、テストケース一覧の ID ごとに1つ作る。管理者の画面のテストは `tests/Feature/Admin/` に置く（コントローラーと同じ分け方）。
-- メソッド名は `test` で始め、確かめることを続けてキャメルケースで書く（コーディング規約）。`test` は、PHPUnit がテストを見つけるための決まり。Laravel の雛形のスネークケース（`test_the_application_returns_...`）は使わない。
+- メソッド名は `test` で始め、確かめることを続けてキャメルケースで書く（コーディング規約）。`test` は、PHPUnit がテストを見つけるための決まり。Laravel の雛形のスネークケース（`test_the_application_returns_...`）は使わない。Pint がスネークケースに直さないよう、`pint.json` で設定する（[development.md](development.md) の「PHP のフォーマットと構造」）。
 
 ### テストケース一覧の読み替え
 
