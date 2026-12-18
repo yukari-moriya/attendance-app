@@ -1,0 +1,6 @@
+{
+    "Forbidden": "この操作を実行する権限がありません。",
+    "This action is unauthorized.": "この操作を実行する権限がありません。",
+    "Not Found": "ページが見つかりません。",
+    "Page Expired": "ページの有効期限が切れました。もう一度お試しください。"
+}
