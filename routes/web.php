@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\StampController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
@@ -25,3 +26,8 @@ Route::middleware('guest')->group(function () {
 Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('admin.logout');
+
+Route::middleware(['auth', 'role:staff'])->group(function () {
+    Route::get('/attendance', [StampController::class, 'show'])->name('stamp.show');
+    Route::post('/attendance', [StampController::class, 'store'])->block()->name('stamp.store');
+});
