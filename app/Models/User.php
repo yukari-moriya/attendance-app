@@ -15,6 +15,21 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const ATTENDANCE_STATUS_OFF_DUTY = 'off_duty';
+
+    public const ATTENDANCE_STATUS_WORKING = 'working';
+
+    public const ATTENDANCE_STATUS_ON_BREAK = 'on_break';
+
+    public const ATTENDANCE_STATUS_CLOCKED_OUT = 'clocked_out';
+
+    public const ATTENDANCE_STATUS_LABELS = [
+        self::ATTENDANCE_STATUS_OFF_DUTY => '勤務外',
+        self::ATTENDANCE_STATUS_WORKING => '出勤中',
+        self::ATTENDANCE_STATUS_ON_BREAK => '休憩中',
+        self::ATTENDANCE_STATUS_CLOCKED_OUT => '退勤済',
+    ];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -61,6 +76,48 @@ class User extends Authenticatable
     public function correctionRequests(): HasManyThrough
     {
         return $this->hasManyThrough(CorrectionRequest::class, AttendanceRecord::class);
+    }
+
+    public function attendanceStatus(): string
+    {
+        $attendanceRecord = $this->todayAttendanceRecord;
+
+        if (! $attendanceRecord) {
+            return self::ATTENDANCE_STATUS_OFF_DUTY;
+        }
+
+        if ($attendanceRecord->clock_out_at) {
+            return self::ATTENDANCE_STATUS_CLOCKED_OUT;
+        }
+
+        if ($attendanceRecord->breaks()->whereNull('ended_at')->exists()) {
+            return self::ATTENDANCE_STATUS_ON_BREAK;
+        }
+
+        return self::ATTENDANCE_STATUS_WORKING;
+    }
+
+    public function attendanceStatusLabel(): string
+    {
+        return self::ATTENDANCE_STATUS_LABELS[$this->attendanceStatus()];
+    }
+
+    public function hasClockedOutToday(): bool
+    {
+        return $this->attendanceStatus() === self::ATTENDANCE_STATUS_CLOCKED_OUT;
+    }
+
+    public function clockIn(): AttendanceRecord
+    {
+        $attendanceRecord = $this->attendanceRecords()->create([
+            'worked_on' => today(),
+            'clock_in_at' => now()->format('H:i:s'),
+        ]);
+
+        // 読み込み済みの「今日の勤怠なし」が残ると、同じインスタンスでは勤務外のままになる
+        $this->setRelation('todayAttendanceRecord', $attendanceRecord);
+
+        return $attendanceRecord;
     }
 
     public function scopeStaff(Builder $query): void
