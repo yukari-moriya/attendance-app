@@ -54,4 +54,21 @@ class AttendanceRecord extends Model
         return $this->hasOne(CorrectionRequest::class)
             ->where('status', CorrectionRequest::STATUS_PENDING);
     }
+
+    public function clockOut(): void
+    {
+        $this->update(['clock_out_at' => now()->format('H:i:s')]);
+    }
+
+    public function startBreak(): BreakTime
+    {
+        return $this->breaks()->create(['started_at' => now()->format('H:i:s')]);
+    }
+
+    public function endBreak(): void
+    {
+        $this->breaks()
+            ->whereNull('ended_at')
+            ->update(['ended_at' => now()->format('H:i:s')]);
+    }
 }
