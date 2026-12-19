@@ -21,9 +21,14 @@
             <form action="/logout" method="post">
                 @csrf
                 <nav class="inner__group">
-                    <a class="inner__group--item" href="/attendance">勤怠</a>
-                    <a class="inner__group--item" href="/attendance/list">勤怠一覧</a>
-                    <a class="inner__group--item" href="/stamp_correction_request/list">申請</a>
+                    @if(Auth::user()->hasClockedOutToday())
+                        <a class="inner__group--item" href="/attendance/list">今月の出勤一覧</a>
+                        <a class="inner__group--item" href="/stamp_correction_request/list">申請一覧</a>
+                    @else
+                        <a class="inner__group--item" href="/attendance">勤怠</a>
+                        <a class="inner__group--item" href="/attendance/list">勤怠一覧</a>
+                        <a class="inner__group--item" href="/stamp_correction_request/list">申請</a>
+                    @endif
                     <a class="inner__group--item" href="/attendance/report">レポート</a>
                     <button class="inner__group--item logout-button">
                         ログアウト
