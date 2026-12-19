@@ -34,6 +34,7 @@
 - パスの形は画面設計のとおり。`{id}` の名前は、ルートモデルバインディングで使うモデルの名前にする（`{attendanceRecord}` など）。
 - ID の部分には `whereNumber()` を付ける。`/admin/attendance/list` と `/admin/attendance/staff/{user}` を、`/admin/attendance/{attendanceRecord}` と取り違えないようにするため。
 - Fortify が登録するルート（`/register`、`/login`、`/logout`）は、Fortify にまかせる。`/admin/login` と `/admin/logout` は、Fortify のコントローラーを指すルートを `routes/web.php` に足す（D6）。`/admin/login` の POST には、`/login` と同じログインの回数制限（`throttle:login`）を付ける。
+- `stamp.store` には `->block()` を付ける。同じセッションからの打刻の送信を順番に処理し、ダブルクリックの2つの送信が、同時に `StampRequest` の確認を通らないようにするため（D17）。ロックを使えるキャッシュドライバーが要る（初期値の `file` は使える）。
 - 月次一覧は `?month=2026-12`、日次一覧は `?date=2026-12-16` で表示する期間を受け取る。形式が正しくないときは、今月・今日を出す。名前は応用の公開 API（FN058）の `month`・`date` とそろえる。
 - 管理者の直接修正は、提供 Blade のフォームのとおり POST で受ける。
 - 提供 Blade の URL は、パスの文字列のまま、画面設計のパスに直す（D14）。`route()` には直さない。
