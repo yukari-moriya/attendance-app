@@ -32,71 +32,52 @@
                     <label class="form__header" for="clock_in_at">出勤・退勤</label>
                     <div class="form__input-group">
                         <input class="form__input" id="clock_in_at" type="text" name="clock_in_at"
-                            value="{{ $detail['clock_in_at'] }}">
+                            value="{{ old('clock_in_at', $detail['clock_in_at']) }}">
                         <p>〜</p>
                         <input class="form__input" type="text" name="clock_out_at"
-                            value="{{ $detail['clock_out_at'] }}">
+                            value="{{ old('clock_out_at', $detail['clock_out_at']) }}">
                     </div>
                 </div>
 
                 <div class="error-message">
                     <div></div>
                     <div class="error-message__item">
-                        @error('clock_in_at')
-                            {{ $message }}
-                        @enderror
-                        @error('clock_out_at')
-                            {{ $message }}
-                        @enderror
+                        {{ $errors->first('clock_in_at') ?: $errors->first('clock_out_at') }}
                     </div>
                 </div>
 
-                {{-- 休憩は「休憩」「休憩2」「休憩3」…とセクションを分けて表示 --}}
+                {{-- 休憩は「休憩」「休憩2」…とセクション分け表示。エラーは各行の入力欄の直下に個別表示する。
+                     エラーのあとは送った行（空の行を含む）を出し直す。最初は今ある休憩の末尾に、新しい休憩を追加できる空欄を1つ用意する --}}
                 @php
-                    $breaks = (isset($detail['breaks']) && is_array($detail['breaks']))
-                        ? $detail['breaks'] : [];
+                    $breaks = old('breaks', array_merge($detail['breaks'], [['started_at' => null, 'ended_at' => null]]));
                 @endphp
                 @foreach($breaks as $index => $break)
                     <div class="form__group">
                         <label class="form__header">{{ $index === 0 ? '休憩' : '休憩' . ($index + 1) }}</label>
                         <div class="form__input-group">
                             <input class="form__input" type="text" name="breaks[{{ $index }}][started_at]"
-                                value="{{ $break['started_at'] ?? '' }}">
+                                value="{{ $break['started_at'] }}">
                             <p>〜</p>
                             <input class="form__input" type="text" name="breaks[{{ $index }}][ended_at]"
-                                value="{{ $break['ended_at'] ?? '' }}">
+                                value="{{ $break['ended_at'] }}">
                         </div>
                     </div>
                     <div class="error-message">
                         <div></div>
                         <div class="error-message__item">
-                            @error('breaks.' . $index . '.started_at')<p>{{ $message }}</p>@enderror
-                            @error('breaks.' . $index . '.ended_at')<p>{{ $message }}</p>@enderror
+                            @if ($errors->has('breaks.' . $index . '.started_at'))
+                                <p>{{ $errors->first('breaks.' . $index . '.started_at') }}</p>
+                            @elseif ($errors->has('breaks.' . $index . '.ended_at'))
+                                <p>{{ $errors->first('breaks.' . $index . '.ended_at') }}</p>
+                            @endif
                         </div>
                     </div>
                 @endforeach
-                {{-- 新しい休憩を追加できるよう末尾に空欄を1つ用意 --}}
-                @php $newBreakIndex = count($breaks); @endphp
-                <div class="form__group">
-                    <label class="form__header">{{ $newBreakIndex === 0 ? '休憩' : '休憩' . ($newBreakIndex + 1) }}</label>
-                    <div class="form__input-group">
-                        <input class="form__input" type="text" name="breaks[{{ $newBreakIndex }}][started_at]" value="">
-                        <p>〜</p>
-                        <input class="form__input" type="text" name="breaks[{{ $newBreakIndex }}][ended_at]" value="">
-                    </div>
-                </div>
-                <div class="error-message">
-                    <div></div>
-                    <div class="error-message__item">
-                        @error('breaks.' . $newBreakIndex . '.started_at')<p>{{ $message }}</p>@enderror
-                        @error('breaks.' . $newBreakIndex . '.ended_at')<p>{{ $message }}</p>@enderror
-                    </div>
-                </div>
 
                 <div class="form__group">
                     <label class="form__header" for="comment">備考</label>
                     <div class="form__input-group">
-                        <textarea class="form__textarea" name="comment" id="comment">{{ $detail['comment'] }}</textarea>
+                        <textarea class="form__textarea" name="comment" id="comment">{{ old('comment', $detail['comment']) }}</textarea>
                     </div>
                 </div>
                 <div class="error-message">
