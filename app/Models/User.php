@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -105,6 +107,23 @@ class User extends Authenticatable
     public function hasClockedOutToday(): bool
     {
         return $this->attendanceStatus() === self::ATTENDANCE_STATUS_CLOCKED_OUT;
+    }
+
+    public function monthlyAttendanceRows(CarbonImmutable $month): Collection
+    {
+        $attendanceRecords = $this->attendanceRecords()
+            ->with('breaks')
+            ->whereBetween('worked_on', [$month->startOfMonth()->toDateString(), $month->endOfMonth()->toDateString()])
+            ->get()
+            ->keyBy(fn (AttendanceRecord $attendanceRecord) => $attendanceRecord->worked_on->toDateString());
+
+        return collect(range(1, $month->daysInMonth))->map(function (int $day) use ($month, $attendanceRecords) {
+            $date = $month->day($day);
+            $attendanceRow = $attendanceRecords->get($date->toDateString())?->toListRow()
+                ?? array_fill_keys(['id', 'clock_in_at', 'clock_out_at', 'total_break_time', 'total_time'], null);
+
+            return ['date' => $date->isoFormat('MM/DD(ddd)')] + $attendanceRow;
+        });
     }
 
     public function clockIn(): AttendanceRecord
