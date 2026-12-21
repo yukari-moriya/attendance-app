@@ -11,4 +11,9 @@ class AttendanceRecordPolicy
     {
         return $user->is_admin || $attendanceRecord->user_id === $user->id;
     }
+
+    public function requestCorrection(User $user, AttendanceRecord $attendanceRecord): bool
+    {
+        return $attendanceRecord->user_id === $user->id;
+    }
 }

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class CorrectionRequest extends Model
 {
@@ -44,5 +45,15 @@ class CorrectionRequest extends Model
     public function breaks(): HasMany
     {
         return $this->hasMany(CorrectionRequestBreak::class)->orderBy('started_at');
+    }
+
+    public static function createWithBreaks(AttendanceRecord $attendanceRecord, array $attributes, array $breaks): CorrectionRequest
+    {
+        return DB::transaction(function () use ($attendanceRecord, $attributes, $breaks) {
+            $correctionRequest = $attendanceRecord->correctionRequests()->create($attributes);
+            $correctionRequest->breaks()->createMany($breaks);
+
+            return $correctionRequest;
+        });
     }
 }
