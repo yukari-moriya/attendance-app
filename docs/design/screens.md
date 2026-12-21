@@ -97,7 +97,7 @@ flowchart LR
 - ログイン画面ごとに、通す役割を分ける（D6・B8）。Fortify の `authenticateUsing()` で、メールアドレスとパスワードが合っていても、PG02 では管理者を、PG07 では一般ユーザーを通さず、「ログイン情報が登録されていません」を出す。
 - 申請一覧（PG06・PG12）は同じパスを使う（画面設計の PG12 の留意点）。`CorrectionRequestController@list` が、ログイン中のユーザーの役割で、出す Blade と申請の範囲を分ける。
 - 一般ユーザーが、ほかの人の勤怠の詳細（PG05）を URL で開いたとき、申請を送ったときは 403 にする（B8）。確かめるのは `AttendanceRecordPolicy`（`view`：本人か管理者、`requestCorrection`：本人だけ）。`view` はコントローラーで `$this->authorize()` を呼んで確かめ、`requestCorrection` はルートの `can` ミドルウェアで確かめる。申請の送信は、`AttendanceDetailRequest` の検証がコントローラーの中身より先に走るので、入力が不正でも 403 にするために、検証より先に動くミドルウェアで確かめる。応用では、公開 API のための `update`・`delete` を足す（FN067）。
-- 管理者の勤怠と、管理者の ID は、管理者の画面でも URL で開けない（PG09・PG11 で 404）。画面には一般ユーザーだけを出すため（B9）。
+- 管理者の ID は、管理者の画面でも URL で開けない（PG11 で 404）。スタッフ別勤怠一覧は、スタッフ一覧に出る一般ユーザーだけが対象のため（B9）。
 - Fortify は会員登録だけを使い、パスワードのリセット、プロフィールの更新、2段階認証は使わない（`config/fortify.php` の `features`）。メール認証は応用で足す。
 - ログイン後・ログアウト後の移動先は、Fortify の `LoginResponse`・`LogoutResponse` を差し替えて役割で分ける。会員登録のあとは PG03 へ移す（`config/fortify.php` の `home` を `/attendance` にする）。
 
@@ -112,7 +112,7 @@ flowchart LR
 | PG05 | `AttendanceRecordController@show` | `AttendanceRecordPolicy` の `view` で、自分の勤怠か確かめる。承認待ちの申請があれば申請の内容を、なければ今の勤怠を、詳細として組み立てる（`toDetail()`） |
 | | `CorrectionRequestController@store` | 自分の勤怠かは、ルートの `can:requestCorrection`（`AttendanceRecordPolicy`）が先に確かめる。`AttendanceDetailRequest` で検証する。承認待ちの申請があれば、何もせず PG05 へ戻す（D17）。なければ `CorrectionRequest::createWithBreaks()` で申請を作る |
 | PG06・PG12 | `CorrectionRequestController@list` | 一般ユーザーなら自分の申請を、管理者なら全一般ユーザーの申請を、申請日時の古い順に読む。承認待ち・承認済みのタブへの振り分けは、Blade が申請の状態で行う |
-| PG08 | `Admin\AttendanceRecordController@listDaily` | 一般ユーザーと、表示日の勤怠を読む。ユーザーと勤怠の突き合わせは、提供 Blade が行う |
+| PG08 | `Admin\AttendanceRecordController@listDaily` | 管理者を含む全ユーザーと、表示日の勤怠を読む。ユーザーと勤怠の突き合わせは、提供 Blade が行う（B9） |
 | PG09 | `Admin\AttendanceRecordController@show` | 今の勤怠を詳細として組み立てる（`toDetail()`） |
 | | `Admin\AttendanceRecordController@update` | `AttendanceDetailRequest` で検証し、`updateWithBreaks()` で勤怠と休憩を書き換える |
 | PG10 | `Admin\StaffController@list` | 一般ユーザーをユーザー ID の順に読む（`User::staff()`） |
@@ -145,8 +145,8 @@ flowchart LR
 | `user/correction-request-list`、`admin/correction-request-list` | `$correctionRequests` | 申請。勤怠を先に読んでおく（管理者の画面では、勤怠のユーザーも） |
 | `admin/attendance-list` | `$date` | 表示日（`CarbonImmutable`） |
 | | `$previousDay`、`$nextDay` | 前日・翌日（`2026-12-15` の形の文字列） |
-| | `$users` | 一般ユーザー（ユーザー ID の順） |
-| | `$attendanceRecords` | 表示日の、一般ユーザーの勤怠。休憩を先に読んでおく |
+| | `$users` | 管理者を含む全ユーザー（ユーザー ID の順） |
+| | `$attendanceRecords` | 表示日の勤怠。休憩を先に読んでおく |
 | `admin/staff-list` | `$users` | 一般ユーザー |
 | `admin/correction-request-approval` | `$user` | 申請した一般ユーザー（名前に使う） |
 | | `$correctionRequest` | 申請。勤怠と休憩を先に読んでおく |
@@ -247,7 +247,7 @@ flowchart LR
 | 12 | PG06 | 開き、「詳細」を押す | 11 の申請が「承認待ち」に出て、「詳細」で PG05 に移る（FN031・FN033） |
 | 13 | — | user1 で `/admin/attendance/list` を開く | 403 になる |
 | 14 | PG07 | 未入力、誤ったメールアドレス、user1 でログインする | FN016 のメッセージが出る。user1 は「ログイン情報が登録されていません」（B8） |
-| 15 | PG08 | 開き、前日・翌日を押す | 今日から始まり、その日に勤怠がある一般ユーザーだけが出る。退勤前は退勤・合計が空（FN034・FN035） |
+| 15 | PG08 | 開き、前日・翌日を押す | 今日から始まり、その日に勤怠があるユーザーだけが出る。退勤前は退勤・合計が空（FN034・FN035） |
 | 16 | PG09 | 「詳細」から開き、FN039 の4つの誤りで送る | 内容が一致し、それぞれのメッセージが出る |
 | 17 | PG09 | 正しく直して送る | PG09 と user1 の PG04 に反映され、申請一覧には出ない（FN040・B7） |
 | 18 | PG10 | 開く | 全一般ユーザーの氏名とメールアドレスが出て、user3 は出ない（FN041・B9） |
