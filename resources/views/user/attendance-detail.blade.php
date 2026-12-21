@@ -48,14 +48,13 @@
                     </div>
 
                     {{-- 休憩は「休憩」「休憩2」…とセクション分け表示。エラーは各行の入力欄の直下に個別表示する。
-                         入力し直した行（old）を出し、新しい休憩を追加できるよう末尾に空欄を1つ用意する --}}
+                         エラーのあとは送った行（空の行を含む）を出し直す。最初は今ある休憩の末尾に、新しい休憩を追加できる空欄を1つ用意する --}}
                     @php
-                        $breaks = old('breaks', $detail['breaks']);
-                        $breaks[] = ['started_at' => null, 'ended_at' => null];
+                        $breaks = old('breaks', array_merge($detail['breaks'], [['started_at' => null, 'ended_at' => null]]));
                     @endphp
                     @foreach($breaks as $index => $break)
                         <div class="form__group">
-                            <label class="form__header">{{ $loop->first ? '休憩' : '休憩' . $loop->iteration }}</label>
+                            <label class="form__header">{{ $index === 0 ? '休憩' : '休憩' . ($index + 1) }}</label>
                             <div class="form__input-group">
                                 <input class="form__input" type="text" name="breaks[{{ $index }}][started_at]" value="{{ $break['started_at'] }}">
                                 <p>〜</p>
