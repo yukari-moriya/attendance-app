@@ -124,7 +124,7 @@ erDiagram
 | id | bigint unsigned | ○ | ○ | | `$table->id()` |
 | correction_request_id | bigint unsigned | | ○ | correction_requests.id | ON DELETE CASCADE |
 | started_at | time | | ○ | | 申請する休憩の開始時刻 |
-| ended_at | time | | ○ | | 申請する休憩の終了時刻。申請では開始・終了とも必須（B5） |
+| ended_at | time | | ○ | | 申請する休憩の終了時刻。申請では開始・終了とも必須（D21） |
 | created_at / updated_at | timestamp | | | | `$table->timestamps()` |
 
 - Laravel 標準のテーブル（`password_reset_tokens`、`failed_jobs`、`personal_access_tokens`）はそのまま残す。`personal_access_tokens` は応用の公開 API（Sanctum）で使う。テーブルは全部で 8 個。
