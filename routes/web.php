@@ -50,4 +50,7 @@ Route::get('/stamp_correction_request/list', [CorrectionRequestController::class
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/attendance/list', [Admin\AttendanceRecordController::class, 'listDaily'])->name('admin.attendance-records.list-daily');
+    Route::get('/admin/attendance/{attendanceRecord}', [Admin\AttendanceRecordController::class, 'show'])
+        ->whereNumber('attendanceRecord')
+        ->name('admin.attendance-records.show');
 });

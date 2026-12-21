@@ -27,6 +27,17 @@ class AttendanceRecordController extends Controller
         ]);
     }
 
+    public function show(AttendanceRecord $attendanceRecord): View
+    {
+        $attendanceRecord->load(['user', 'breaks']);
+
+        return view('admin.attendance-detail', [
+            'user' => $attendanceRecord->user,
+            'attendanceRecord' => $attendanceRecord,
+            'detail' => $attendanceRecord->toDetail(),
+        ]);
+    }
+
     private function resolveDate(mixed $date): CarbonImmutable
     {
         $isValid = Validator::make(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->passes();
