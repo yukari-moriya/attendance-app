@@ -16,6 +16,11 @@ class CorrectionRequest extends Model
 
     public const STATUS_APPROVED = 'approved';
 
+    public const STATUS_LABELS = [
+        self::STATUS_PENDING => '承認待ち',
+        self::STATUS_APPROVED => '承認済み',
+    ];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -70,5 +75,15 @@ class CorrectionRequest extends Model
             ])->all(),
             'comment' => $this->comment,
         ];
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status];
     }
 }
