@@ -1,0 +1,124 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AttendanceRecord;
+use App\Models\BreakTime;
+use App\Models\CorrectionRequest;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+class CorrectionRequestTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function testShowsErrorWhenClockInIsAfterClockOut(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['clock_in_at' => '19:00']);
+
+        $response->assertSessionHasErrors(['clock_out_at' => '出勤時間もしくは退勤時間が不適切な値です']);
+    }
+
+    public function testShowsErrorWhenBreakStartIsAfterClockOut(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, [
+            'breaks' => [['started_at' => '19:00', 'ended_at' => '19:30']],
+        ]);
+
+        $response->assertSessionHasErrors(['breaks.0.started_at' => '休憩時間が不適切な値です']);
+    }
+
+    public function testShowsErrorWhenBreakEndIsAfterClockOut(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, [
+            'breaks' => [['started_at' => '17:00', 'ended_at' => '19:00']],
+        ]);
+
+        $response->assertSessionHasErrors(['breaks.0.ended_at' => '休憩時間もしくは退勤時間が不適切な値です']);
+    }
+
+    public function testShowsErrorWhenCommentIsEmpty(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['comment' => '']);
+
+        $response->assertSessionHasErrors(['comment' => '備考を記入してください']);
+    }
+
+    public function testShowsAllOwnPendingRequests(): void
+    {
+        $user = User::factory()->create();
+        $otherAttendanceRecord = $this->createAttendanceRecordWithBreak(User::factory()->create());
+        CorrectionRequest::factory()->create([
+            'attendance_record_id' => $otherAttendanceRecord->id,
+            'comment' => 'ほかのユーザーの申請',
+        ]);
+        $this->submitCorrectionRequest($user, $this->createAttendanceRecordWithBreak($user, '2026-12-15'), ['comment' => '電車遅延のため']);
+        $this->submitCorrectionRequest($user, $this->createAttendanceRecordWithBreak($user, '2026-12-16'), ['comment' => '体調不良のため']);
+
+        $response = $this->actingAs($user)->get('/stamp_correction_request/list');
+
+        [$pendingTab, $approvedTab] = $this->splitCorrectionRequestTabs($response->getContent());
+        $this->assertStringContainsString('電車遅延のため', $pendingTab);
+        $this->assertStringContainsString('体調不良のため', $pendingTab);
+        $this->assertStringNotContainsString('ほかのユーザーの申請', $pendingTab);
+        $this->assertStringNotContainsString('電車遅延のため', $approvedTab);
+        $this->assertStringNotContainsString('体調不良のため', $approvedTab);
+    }
+
+    public function testOpensAttendanceDetailFromRequestList(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+        $this->submitCorrectionRequest($user, $attendanceRecord);
+        $detailUrl = '/attendance/detail/'.$attendanceRecord->id;
+
+        $this->actingAs($user)->get('/stamp_correction_request/list')->assertSee($detailUrl);
+        $response = $this->actingAs($user)->get($detailUrl);
+
+        $response->assertSee('承認待ちのため修正はできません。');
+    }
+
+    public function testForbidsRequestingCorrectionOfOtherUsersAttendanceRecord(): void
+    {
+        $attendanceRecord = $this->createAttendanceRecordWithBreak(User::factory()->create());
+
+        $response = $this->submitCorrectionRequest(User::factory()->create(), $attendanceRecord, ['comment' => '']);
+
+        $response->assertForbidden();
+        $this->assertDatabaseCount('correction_requests', 0);
+    }
+
+    private function createAttendanceRecordWithBreak(User $user, string $workedOn = '2026-12-16'): AttendanceRecord
+    {
+        $attendanceRecord = AttendanceRecord::factory()->for($user)->create(['worked_on' => $workedOn]);
+        BreakTime::factory()->for($attendanceRecord)->create();
+
+        return $attendanceRecord;
+    }
+
+    private function submitCorrectionRequest(User $user, AttendanceRecord $attendanceRecord, array $input = []): TestResponse
+    {
+        $url = '/attendance/detail/'.$attendanceRecord->id;
+
+        return $this->actingAs($user)->from($url)->post($url, array_merge([
+            'clock_in_at' => '09:00',
+            'clock_out_at' => '18:00',
+            'breaks' => [['started_at' => '12:00', 'ended_at' => '13:00']],
+            'comment' => '電車遅延のため',
+        ], $input));
+    }
+}
