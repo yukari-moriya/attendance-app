@@ -64,6 +64,19 @@ class BreakTest extends TestCase
         $response->assertSee('value="end_break"', false);
     }
 
+    public function testShowsBreakTimeOnAttendanceList(): void
+    {
+        $this->actingAs($this->createWorkingUser());
+
+        $this->travelTo(now()->setTime(12, 0));
+        $this->postStamp('start_break');
+        $this->travelTo(now()->setTime(13, 0));
+        $this->postStamp('end_break');
+        $response = $this->get('/attendance/list');
+
+        $response->assertSeeInOrder(['12/16(水)', '09:00', '1:00', '12/17(木)']);
+    }
+
     private function createWorkingUser(): User
     {
         $user = User::factory()->create();

@@ -35,4 +35,14 @@ class ClockInTest extends TestCase
         $response->assertOk();
         $response->assertDontSee('value="clock_in"', false);
     }
+
+    public function testShowsClockInTimeOnAttendanceList(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->from('/attendance')->post('/attendance', ['action' => 'clock_in']);
+        $response = $this->get('/attendance/list');
+
+        $response->assertSeeInOrder(['12/16(水)', '09:00', '12/17(木)']);
+    }
 }
