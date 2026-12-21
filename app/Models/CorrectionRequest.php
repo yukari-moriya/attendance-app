@@ -56,4 +56,19 @@ class CorrectionRequest extends Model
             return $correctionRequest;
         });
     }
+
+    public function toDetail(): array
+    {
+        return [
+            'year' => $this->attendanceRecord->worked_on->format('Y年'),
+            'date' => $this->attendanceRecord->worked_on->format('n月j日'),
+            'clock_in_at' => AttendanceRecord::toShortTime($this->clock_in_at),
+            'clock_out_at' => AttendanceRecord::toShortTime($this->clock_out_at),
+            'breaks' => $this->breaks->map(fn (CorrectionRequestBreak $break) => [
+                'started_at' => AttendanceRecord::toShortTime($break->started_at),
+                'ended_at' => AttendanceRecord::toShortTime($break->ended_at),
+            ])->all(),
+            'comment' => $this->comment,
+        ];
+    }
 }
