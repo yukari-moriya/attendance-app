@@ -18,7 +18,7 @@
 | | POST | `/attendance` | `StampController@store` | `auth`、`role:staff` | `stamp.store` |
 | PG04 勤怠一覧 | GET | `/attendance/list` | `AttendanceRecordController@listMonthly` | `auth`、`role:staff` | `attendance-records.list-monthly` |
 | PG05 勤怠詳細 | GET | `/attendance/detail/{attendanceRecord}` | `AttendanceRecordController@show` | `auth`、`role:staff` | `attendance-records.show` |
-| | POST | `/attendance/detail/{attendanceRecord}` | `CorrectionRequestController@store` | `auth`、`role:staff` | `correction-requests.store` |
+| | POST | `/attendance/detail/{attendanceRecord}` | `CorrectionRequestController@store` | `auth`、`role:staff`、`can:requestCorrection,attendanceRecord` | `correction-requests.store` |
 | PG06・PG12 申請一覧 | GET | `/stamp_correction_request/list` | `CorrectionRequestController@list` | `auth` | `correction-requests.list` |
 | PG07 管理者ログイン | GET | `/admin/login` | Fortify の `AuthenticatedSessionController@create` | `guest` | `admin.login` |
 | | POST | `/admin/login` | Fortify の `AuthenticatedSessionController@store` | `guest` | — |
@@ -96,7 +96,7 @@ flowchart LR
 - 一般ユーザーと管理者は、同じ `web` ガードを使い、`is_admin` で分ける（D7）。`role` ミドルウェア（`EnsureUserRole`）が、ログイン中のユーザーの役割を確かめる。
 - ログイン画面ごとに、通す役割を分ける（D6・B8）。Fortify の `authenticateUsing()` で、メールアドレスとパスワードが合っていても、PG02 では管理者を、PG07 では一般ユーザーを通さず、「ログイン情報が登録されていません」を出す。
 - 申請一覧（PG06・PG12）は同じパスを使う（画面設計の PG12 の留意点）。`CorrectionRequestController@list` が、ログイン中のユーザーの役割で、出す Blade と申請の範囲を分ける。
-- 一般ユーザーが、ほかの人の勤怠の詳細（PG05）を URL で開いたとき、申請を送ったときは 403 にする（B8）。確かめるのは `AttendanceRecordPolicy`（`view`：本人か管理者、`requestCorrection`：本人だけ）。応用では、公開 API のための `update`・`delete` を足す（FN067）。
+- 一般ユーザーが、ほかの人の勤怠の詳細（PG05）を URL で開いたとき、申請を送ったときは 403 にする（B8）。確かめるのは `AttendanceRecordPolicy`（`view`：本人か管理者、`requestCorrection`：本人だけ）。`view` はコントローラーで `$this->authorize()` を呼んで確かめ、`requestCorrection` はルートの `can` ミドルウェアで確かめる。申請の送信は、`AttendanceDetailRequest` の検証がコントローラーの中身より先に走るので、入力が不正でも 403 にするために、検証より先に動くミドルウェアで確かめる。応用では、公開 API のための `update`・`delete` を足す（FN067）。
 - 管理者の勤怠と、管理者の ID は、管理者の画面でも URL で開けない（PG09・PG11 で 404）。画面には一般ユーザーだけを出すため（B9）。
 - Fortify は会員登録だけを使い、パスワードのリセット、プロフィールの更新、2段階認証は使わない（`config/fortify.php` の `features`）。メール認証は応用で足す。
 - ログイン後・ログアウト後の移動先は、Fortify の `LoginResponse`・`LogoutResponse` を差し替えて役割で分ける。会員登録のあとは PG03 へ移す（`config/fortify.php` の `home` を `/attendance` にする）。
@@ -110,7 +110,7 @@ flowchart LR
 | | `StampController@store` | `StampRequest` で、押した打刻が今のステータスで押せるか確かめ、`clockIn()`・`clockOut()`・`startBreak()`・`endBreak()` のどれかを呼ぶ |
 | PG04 | `AttendanceRecordController@listMonthly` | 表示月の、ログイン中のユーザーの勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
 | PG05 | `AttendanceRecordController@show` | `AttendanceRecordPolicy` の `view` で、自分の勤怠か確かめる。承認待ちの申請があれば申請の内容を、なければ今の勤怠を、詳細として組み立てる（`toDetail()`） |
-| | `CorrectionRequestController@store` | `AttendanceRecordPolicy` の `requestCorrection` で、自分の勤怠か確かめる。承認待ちの申請があれば、何もせず PG05 へ戻す（D17）。`AttendanceDetailRequest` で検証し、`CorrectionRequest::createWithBreaks()` で申請を作る |
+| | `CorrectionRequestController@store` | 自分の勤怠かは、ルートの `can:requestCorrection`（`AttendanceRecordPolicy`）が先に確かめる。`AttendanceDetailRequest` で検証する。承認待ちの申請があれば、何もせず PG05 へ戻す（D17）。なければ `CorrectionRequest::createWithBreaks()` で申請を作る |
 | PG06・PG12 | `CorrectionRequestController@list` | 一般ユーザーなら自分の申請を、管理者なら全一般ユーザーの申請を、申請日時の古い順に読む。承認待ち・承認済みのタブへの振り分けは、Blade が申請の状態で行う |
 | PG08 | `Admin\AttendanceRecordController@listDaily` | 一般ユーザーと、表示日の勤怠を読む。ユーザーと勤怠の突き合わせは、提供 Blade が行う |
 | PG09 | `Admin\AttendanceRecordController@show` | 今の勤怠を詳細として組み立てる（`toDetail()`） |
@@ -121,7 +121,7 @@ flowchart LR
 | | `Admin\CorrectionApprovalController@approve` | 承認待ちなら `approve()` を呼ぶ。承認済みなら何もしない（D17） |
 
 - 一覧と詳細では、使うリレーションを `with()` で先に読む（D13）。
-- 「自分の勤怠か」は、コントローラーで `$this->authorize()` を呼び、`AttendanceRecordPolicy` で確かめる（D10）。
+- 「自分の勤怠か」は、`AttendanceRecordPolicy` で確かめる（D10）。PG05 の表示（`view`）はコントローラーで `$this->authorize()` を呼び、申請の送信（`requestCorrection`）はルートの `can` ミドルウェアで確かめる。
 
 ## Blade に渡す変数
 
