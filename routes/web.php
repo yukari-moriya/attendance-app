@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\AttendanceRecordController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\HomeController;
@@ -46,3 +47,13 @@ Route::middleware(['auth', 'role:staff'])->group(function () {
 Route::get('/stamp_correction_request/list', [CorrectionRequestController::class, 'list'])
     ->middleware('auth')
     ->name('correction-requests.list');
+
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/admin/attendance/list', [Admin\AttendanceRecordController::class, 'listDaily'])->name('admin.attendance-records.list-daily');
+    Route::get('/admin/attendance/{attendanceRecord}', [Admin\AttendanceRecordController::class, 'show'])
+        ->whereNumber('attendanceRecord')
+        ->name('admin.attendance-records.show');
+    Route::post('/admin/attendance/{attendanceRecord}', [Admin\AttendanceRecordController::class, 'update'])
+        ->whereNumber('attendanceRecord')
+        ->name('admin.attendance-records.update');
+});
