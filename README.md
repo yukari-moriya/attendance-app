@@ -104,3 +104,7 @@ erDiagram
 | 一般ユーザー | user1@example.com | password | http://localhost/login |
 | 一般ユーザー | user2@example.com | password | http://localhost/login |
 | 管理者 | user3@example.com | password | http://localhost/admin/login |
+
+## 使うときの注意
+
+- 勤怠詳細（一般ユーザーの修正申請と、管理者の直接修正）で入力する時刻は、半角の `09:00` の形にする。`9:00` や `0900`、全角の数字はエラーになる。

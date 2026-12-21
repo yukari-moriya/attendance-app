@@ -164,7 +164,7 @@
 
 ### README に書くこと
 
-見出しは、開発プロセスの「README必要情報」に合わせる。
+見出しは、開発プロセスの「README必要情報」に合わせ、最後に「使うときの注意」を足す。
 
 | 見出し | 内容 |
 |---|---|
@@ -174,6 +174,7 @@
 | ER 図 | [database.md](database.md) と同じ mermaid の ER 図 |
 | URL | 開発環境 http://localhost/ 、phpMyAdmin http://localhost:8080/ 、Mailpit http://localhost:8025/ |
 | ログイン情報 | 一般ユーザー: `user1@example.com` / `password`、`user2@example.com` / `password`<br>管理者: `user3@example.com` / `password`（ログイン画面は http://localhost/admin/login ） |
+| 使うときの注意 | 勤怠詳細で入力する時刻は、半角の `09:00` の形にすること。`9:00` などはエラーになる（D21） |
 
 ### クローンからの手順
 
