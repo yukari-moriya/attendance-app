@@ -32,4 +32,7 @@ Route::middleware(['auth', 'role:staff'])->group(function () {
     Route::get('/attendance', [StampController::class, 'show'])->name('stamp.show');
     Route::post('/attendance', [StampController::class, 'store'])->block()->name('stamp.store');
     Route::get('/attendance/list', [AttendanceRecordController::class, 'listMonthly'])->name('attendance-records.list-monthly');
+    Route::get('/attendance/detail/{attendanceRecord}', [AttendanceRecordController::class, 'show'])
+        ->whereNumber('attendanceRecord')
+        ->name('attendance-records.show');
 });
