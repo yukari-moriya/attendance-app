@@ -42,3 +42,7 @@ Route::middleware(['auth', 'role:staff'])->group(function () {
         ->block()
         ->name('correction-requests.store');
 });
+
+Route::get('/stamp_correction_request/list', [CorrectionRequestController::class, 'list'])
+    ->middleware('auth')
+    ->name('correction-requests.list');
