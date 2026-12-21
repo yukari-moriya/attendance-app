@@ -25,4 +25,16 @@ class ClockOutTest extends TestCase
 
         $response->assertSee('退勤済');
     }
+
+    public function testShowsClockOutTimeOnAttendanceList(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->from('/attendance')->post('/attendance', ['action' => 'clock_in']);
+        $this->travelTo(now()->setTime(18, 0));
+        $this->from('/attendance')->post('/attendance', ['action' => 'clock_out']);
+        $response = $this->get('/attendance/list');
+
+        $response->assertSeeInOrder(['12/16(水)', '09:00', '18:00', '0:00', '9:00', '12/17(木)']);
+    }
 }
