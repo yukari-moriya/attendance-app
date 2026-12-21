@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AttendanceDetailRequest;
 use App\Models\AttendanceRecord;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -36,6 +38,15 @@ class AttendanceRecordController extends Controller
             'attendanceRecord' => $attendanceRecord,
             'detail' => $attendanceRecord->toDetail(),
         ]);
+    }
+
+    public function update(AttendanceDetailRequest $request, AttendanceRecord $attendanceRecord): RedirectResponse
+    {
+        $validated = $request->safe();
+
+        $attendanceRecord->updateWithBreaks($validated->except('breaks'), $validated->input('breaks', []));
+
+        return redirect()->route('admin.attendance-records.show', $attendanceRecord);
     }
 
     private function resolveDate(mixed $date): CarbonImmutable

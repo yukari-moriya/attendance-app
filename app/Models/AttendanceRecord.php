@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class AttendanceRecord extends Model
 {
@@ -71,6 +72,15 @@ class AttendanceRecord extends Model
         $this->breaks()
             ->whereNull('ended_at')
             ->update(['ended_at' => now()->format('H:i:s')]);
+    }
+
+    public function updateWithBreaks(array $attributes, array $breaks): void
+    {
+        DB::transaction(function () use ($attributes, $breaks) {
+            $this->update($attributes);
+            $this->breaks()->delete();
+            $this->breaks()->createMany($breaks);
+        });
     }
 
     public function totalBreakMinutes(): int
