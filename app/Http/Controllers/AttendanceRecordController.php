@@ -26,13 +26,14 @@ class AttendanceRecordController extends Controller
     {
         $this->authorize('view', $attendanceRecord);
 
-        $attendanceRecord->load('breaks');
+        $attendanceRecord->load(['breaks', 'pendingCorrectionRequest.breaks', 'pendingCorrectionRequest.attendanceRecord']);
+        $pendingCorrectionRequest = $attendanceRecord->pendingCorrectionRequest;
 
         return view('user.attendance-detail', [
             'user' => $request->user(),
             'attendanceRecord' => $attendanceRecord,
-            'detail' => $attendanceRecord->toDetail(),
-            'hasPendingCorrectionRequest' => false,
+            'detail' => ($pendingCorrectionRequest ?? $attendanceRecord)->toDetail(),
+            'hasPendingCorrectionRequest' => $pendingCorrectionRequest !== null,
         ]);
     }
 

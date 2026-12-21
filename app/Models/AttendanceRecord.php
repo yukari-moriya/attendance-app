@@ -147,7 +147,7 @@ class AttendanceRecord extends Model
         return intdiv($minutes, 60).':'.sprintf('%02d', $minutes % 60);
     }
 
-    private static function toShortTime(?string $time): ?string
+    public static function toShortTime(?string $time): ?string
     {
         return $time === null ? null : substr($time, 0, 5);
     }

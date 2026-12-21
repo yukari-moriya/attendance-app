@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class CorrectionRequest extends Model
 {
@@ -14,6 +15,11 @@ class CorrectionRequest extends Model
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_APPROVED = 'approved';
+
+    public const STATUS_LABELS = [
+        self::STATUS_PENDING => '承認待ち',
+        self::STATUS_APPROVED => '承認済み',
+    ];
 
     /**
      * The attributes that are mass assignable.
@@ -44,5 +50,40 @@ class CorrectionRequest extends Model
     public function breaks(): HasMany
     {
         return $this->hasMany(CorrectionRequestBreak::class)->orderBy('started_at');
+    }
+
+    public static function createWithBreaks(AttendanceRecord $attendanceRecord, array $attributes, array $breaks): CorrectionRequest
+    {
+        return DB::transaction(function () use ($attendanceRecord, $attributes, $breaks) {
+            $correctionRequest = $attendanceRecord->correctionRequests()->create($attributes);
+            $correctionRequest->breaks()->createMany($breaks);
+
+            return $correctionRequest;
+        });
+    }
+
+    public function toDetail(): array
+    {
+        return [
+            'year' => $this->attendanceRecord->worked_on->format('Y年'),
+            'date' => $this->attendanceRecord->worked_on->format('n月j日'),
+            'clock_in_at' => AttendanceRecord::toShortTime($this->clock_in_at),
+            'clock_out_at' => AttendanceRecord::toShortTime($this->clock_out_at),
+            'breaks' => $this->breaks->map(fn (CorrectionRequestBreak $break) => [
+                'started_at' => AttendanceRecord::toShortTime($break->started_at),
+                'ended_at' => AttendanceRecord::toShortTime($break->ended_at),
+            ])->all(),
+            'comment' => $this->comment,
+        ];
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status];
     }
 }
