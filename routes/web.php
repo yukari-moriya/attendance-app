@@ -56,4 +56,5 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/admin/attendance/{attendanceRecord}', [Admin\AttendanceRecordController::class, 'update'])
         ->whereNumber('attendanceRecord')
         ->name('admin.attendance-records.update');
+    Route::get('/admin/staff/list', [Admin\StaffController::class, 'list'])->name('admin.staff.list');
 });
