@@ -97,7 +97,6 @@ flowchart LR
 - ログイン画面ごとに、通す役割を分ける（D6・D22）。Fortify の `authenticateUsing()` で、メールアドレスとパスワードが合っていても、PG02 では管理者を、PG07 では一般ユーザーを通さず、「ログイン情報が登録されていません」を出す。
 - 申請一覧（PG06・PG12）は同じパスを使う（画面設計の PG12 の留意点）。`CorrectionRequestController@list` が、ログイン中のユーザーの役割で、出す Blade と申請の範囲を分ける。
 - 一般ユーザーが、ほかの人の勤怠の詳細（PG05）を URL で開いたとき、申請を送ったときは 403 にする（D22）。確かめるのは `AttendanceRecordPolicy`（`view`：本人か管理者、`requestCorrection`：本人だけ）。`view` はコントローラーで `$this->authorize()` を呼んで確かめ、`requestCorrection` はルートの `can` ミドルウェアで確かめる。申請の送信は、`AttendanceDetailRequest` の検証がコントローラーの中身より先に走るので、入力が不正でも 403 にするために、検証より先に動くミドルウェアで確かめる。応用では、公開 API のための `update`・`delete` を足す（FN067）。
-- 管理者の ID は、管理者の画面でも URL で開けない（PG11 で 404）。スタッフ別勤怠一覧は、スタッフ一覧に出る一般ユーザーだけが対象のため（B9）。
 - Fortify は会員登録だけを使い、パスワードのリセット、プロフィールの更新、2段階認証は使わない（`config/fortify.php` の `features`）。メール認証は応用で足す。
 - ログイン後・ログアウト後の移動先は、Fortify の `LoginResponse`・`LogoutResponse` を差し替えて役割で分ける。会員登録のあとは PG03 へ移す（`config/fortify.php` の `home` を `/attendance` にする）。
 
@@ -111,12 +110,12 @@ flowchart LR
 | PG04 | `AttendanceRecordController@listMonthly` | 表示月の、ログイン中のユーザーの勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
 | PG05 | `AttendanceRecordController@show` | `AttendanceRecordPolicy` の `view` で、自分の勤怠か確かめる。承認待ちの申請があれば申請の内容を、なければ今の勤怠を、詳細として組み立てる（`toDetail()`） |
 | | `CorrectionRequestController@store` | 自分の勤怠かは、ルートの `can:requestCorrection`（`AttendanceRecordPolicy`）が先に確かめる。`AttendanceDetailRequest` で検証する。承認待ちの申請があれば、何もせず PG05 へ戻す（D17）。なければ `CorrectionRequest::createWithBreaks()` で申請を作る |
-| PG06・PG12 | `CorrectionRequestController@list` | 一般ユーザーなら自分の申請を、管理者なら全一般ユーザーの申請を、申請日時の古い順に読む。承認待ち・承認済みのタブへの振り分けは、Blade が申請の状態で行う |
-| PG08 | `Admin\AttendanceRecordController@listDaily` | 管理者を含む全ユーザーと、表示日の勤怠を読む。ユーザーと勤怠の突き合わせは、提供 Blade が行う（B9） |
+| PG06・PG12 | `CorrectionRequestController@list` | 一般ユーザーなら自分の申請を、管理者なら管理者を含む全ユーザーの申請を（D25）、申請日時の古い順に読む。承認待ち・承認済みのタブへの振り分けは、Blade が申請の状態で行う |
+| PG08 | `Admin\AttendanceRecordController@listDaily` | 管理者を含む全ユーザーと、表示日の勤怠を読む。ユーザーと勤怠の突き合わせは、提供 Blade が行う（D25） |
 | PG09 | `Admin\AttendanceRecordController@show` | 今の勤怠を詳細として組み立てる（`toDetail()`） |
 | | `Admin\AttendanceRecordController@update` | `AttendanceDetailRequest` で検証し、`updateWithBreaks()` で勤怠と休憩を書き換える |
-| PG10 | `Admin\StaffController@list` | 一般ユーザーをユーザー ID の順に読む（`User::staff()`） |
-| PG11 | `Admin\StaffAttendanceController@listMonthly` | 選んだ一般ユーザーの、表示月の勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
+| PG10 | `Admin\StaffController@list` | 管理者を含む全ユーザーを、ユーザー ID の順に読む（D25） |
+| PG11 | `Admin\StaffAttendanceController@listMonthly` | 選んだユーザー（管理者を含む。D25）の、表示月の勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
 | PG13 | `Admin\CorrectionApprovalController@show` | 申請を、勤怠と休憩と一緒に読む（提供 Blade が申請のモデルを直接使う） |
 | | `Admin\CorrectionApprovalController@approve` | 承認待ちなら `approve()` を呼ぶ。承認済みなら何もしない（D17） |
 
@@ -133,12 +132,12 @@ flowchart LR
 | `user/attendance-list`、`admin/staff-attendance-list` | `$month` | 表示月の1日（`CarbonImmutable`） |
 | | `$previousMonth`、`$nextMonth` | 前月・翌月（`2026-11` の形の文字列） |
 | | `$attendanceRows` | `User::monthlyAttendanceRows()` の結果 |
-| `admin/staff-attendance-list` | `$user` | 選んだ一般ユーザー |
+| `admin/staff-attendance-list` | `$user` | 選んだユーザー |
 | `user/attendance-detail` | `$user` | ログイン中のユーザー（名前に使う） |
 | | `$attendanceRecord` | 勤怠（送信先の URL に使う） |
 | | `$detail` | 承認待ちの申請があれば `CorrectionRequest::toDetail()`、なければ `AttendanceRecord::toDetail()` の結果 |
 | | `$hasPendingCorrectionRequest` | 承認待ちの申請があるか |
-| `admin/attendance-detail` | `$user` | 勤怠の一般ユーザー（名前に使う） |
+| `admin/attendance-detail` | `$user` | 勤怠のユーザー（名前に使う） |
 | | `$attendanceRecord` | 勤怠（送信先の URL に使う） |
 | | `$detail` | `AttendanceRecord::toDetail()` の結果 |
 | `user/correction-request-list` | `$user` | ログイン中のユーザー（名前に使う） |
@@ -147,8 +146,8 @@ flowchart LR
 | | `$previousDay`、`$nextDay` | 前日・翌日（`2026-12-15` の形の文字列） |
 | | `$users` | 管理者を含む全ユーザー（ユーザー ID の順） |
 | | `$attendanceRecords` | 表示日の勤怠。休憩を先に読んでおく |
-| `admin/staff-list` | `$users` | 一般ユーザー |
-| `admin/correction-request-approval` | `$user` | 申請した一般ユーザー（名前に使う） |
+| `admin/staff-list` | `$users` | 管理者を含む全ユーザー（ユーザー ID の順） |
+| `admin/correction-request-approval` | `$user` | 申請したユーザー（名前に使う） |
 | | `$correctionRequest` | 申請。勤怠と休憩を先に読んでおく |
 
 表示用に組み立てるメソッド（D10）:
@@ -250,9 +249,9 @@ flowchart LR
 | 15 | PG08 | 開き、前日・翌日を押す | 今日から始まり、その日に勤怠があるユーザーだけが出る。退勤前は退勤・合計が空（FN034・FN035） |
 | 16 | PG09 | 「詳細」から開き、FN039 の4つの誤りで送る | 内容が一致し、それぞれのメッセージが出る |
 | 17 | PG09 | 正しく直して送る | PG09 と user1 の PG04 に反映され、申請一覧には出ない（FN040・B7） |
-| 18 | PG10 | 開く | 全一般ユーザーの氏名とメールアドレスが出て、user3 は出ない（FN041・B9） |
-| 19 | PG11 | スタッフの「詳細」から開き、前月・翌月、「詳細」を押す | 選んだスタッフの月次の勤怠が出て、「詳細」で PG09 に移る（FN043・FN044・FN046） |
-| 20 | PG12 | 開き、「詳細」を押す | 全一般ユーザーの申請がタブに分かれて出て、「詳細」で PG13 に移る（FN047〜FN049） |
+| 18 | PG10 | 開く | user3 を含む全ユーザーの氏名とメールアドレスが出る（FN041・D25） |
+| 19 | PG11 | スタッフの「詳細」から開き、前月・翌月、「詳細」を押す。user3 の「詳細」も開く | 選んだスタッフの月次の勤怠が出て、「詳細」で PG09 に移る。user3 の勤怠も出る（FN043・FN044・FN046・D25） |
+| 20 | PG12 | 開き、「詳細」を押す | user3 を含む全ユーザーの申請がタブに分かれて出て、「詳細」で PG13 に移る（FN047〜FN049） |
 | 21 | PG13 | 承認する | 「承認済み」の表示になる。PG12 と user1 の PG06 で承認済みに移り、user1 の勤怠が申請の内容になる（FN051） |
 | 22 | — | user3 で `/attendance` を開く | 403 になる |
 | 23 | — | 未ログインで `/attendance`、`/admin/attendance/list`、`/` を開く | それぞれ PG02、PG07、PG02 に移る |
