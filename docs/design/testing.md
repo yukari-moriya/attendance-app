@@ -2,7 +2,7 @@
 
 [目次に戻る](README.md)
 
-テストケース一覧の ID 1〜15（15 項目・62 件）を、PHPUnit の Feature テストで書く。このほかに、テストケース一覧にない、押せない打刻（D17）のテストを4件と、ほかのユーザーの勤怠の詳細を開けないことと、修正申請を送れないこと（D22）のテストを2件書く。ID 16〜20 は、応用要件に着手するときにこの文書へ足す（D2・D11）。
+テストケース一覧の ID 1〜15（15 項目・62 件）を、PHPUnit の Feature テストで書く。このほかに、テストケース一覧にないテストとして、押せない打刻（D17）を4件、ほかのユーザーの勤怠の詳細を開けないこと（2件）と修正申請を送れないこと（1件）（D22）を3件、ログインする側で画面を分けること（D22・D24・D26）を5件書く。ID 16〜20 は、応用要件に着手するときにこの文書へ足す（D2・D11）。
 
 ## テストの方針
 
@@ -15,6 +15,7 @@
 |---|---|---|
 | ID 6〜8 の、勤怠一覧画面で確かめる3件（`testShowsClockInTimeOnAttendanceList`・`testShowsBreakTimeOnAttendanceList`・`testShowsClockOutTimeOnAttendanceList`） | PG04 | 一般ユーザーの勤怠一覧を作るとき |
 | ID 11 の、管理者の画面を使う2件（`testCreatesCorrectionRequest`・`testShowsAllApprovedRequests`） | PG12・PG13 | 管理者の申請一覧・承認を作るとき |
+| ログインする側の、申請一覧を使う1件（`testShowsCorrectionRequestListOfLoggedInSide`） | PG12 | 管理者の申請一覧・承認を作るとき |
 
 - 全テストに共通の準備（`tests/TestCase.php` の `setUp()`、`phpunit.xml`）は、最初にテストを書く Issue（認証）で行う。それより前の Issue は、テストがないので回さない。
 
@@ -61,6 +62,7 @@
 
 - テストケース一覧の手順のうち、「出勤の処理を行う」「保存処理をする」などの操作は、ルートに送信して行う。「ステータスが出勤中のユーザー」「勤怠情報が登録されたユーザー」などの前提は、ファクトリーで作る。
 - 勤怠の修正の送信（ID 11・13）は、正しい入力（出勤 09:00、退勤 18:00、休憩 12:00〜13:00、備考「電車遅延のため」）の一部だけを変えて送る。
+- 管理者の画面のテストは、`actingAs($admin, 'admin')` で `admin` ガードにログインする（D7）。ガードを渡さないと `web` でログインしたことになり、管理者の画面は 403 になる。
 
 ### 確かめ方
 
@@ -281,6 +283,7 @@
 | テスト内容 | メソッド | 準備・操作 | 確かめること |
 |---|---|---|---|
 | ほかのユーザーの勤怠詳細は開けない | `testForbidsOpeningOtherUsersAttendanceDetail` | 一般ユーザー A でログインし、一般ユーザー B の 12/16 の勤怠の PG05 を開く | 403 になる |
+| 一般ユーザーの側の管理者も、ほかのユーザーの勤怠詳細は開けない | `testForbidsAdminOnUserSideOpeningOtherUsersAttendanceDetail` | 管理者で `web` にログインし、一般ユーザーの 12/16 の勤怠の PG05 を開く | 403 になる（D22・D24） |
 
 ### 修正申請の権限（D22）
 
@@ -289,3 +292,15 @@
 | テスト内容 | メソッド | 準備・操作 | 確かめること |
 |---|---|---|---|
 | ほかのユーザーの勤怠には修正申請を送れない | `testForbidsRequestingCorrectionOfOtherUsersAttendanceRecord` | 一般ユーザー A でログインし、一般ユーザー B の 12/16 の勤怠に、不正な入力（備考が空）で PG05 から修正申請を送る | 403 になる。correction_requests に何も保存されない |
+
+### ログインする側（D22・D24・D26）
+
+`tests/Feature/AuthenticationGuardTest.php`。テストケース一覧にないテスト。管理者を作って使う。
+
+| テスト内容 | メソッド | 準備・操作 | 確かめること |
+|---|---|---|---|
+| 管理者は一般ユーザーのログイン画面からログインできる | `testAdminLogsInFromUserLogin` | PG02 から管理者でログインを送る | PG03 に移る。`web` でログインしていて（`assertAuthenticatedAs($admin, 'web')`）、`admin` ではログインしていない（D24） |
+| 一般ユーザーの側から管理者の画面は開けない | `testForbidsAdminScreensOnUserSide` | `web` でログインし、PG08 を開く | 403 になる（D22） |
+| 管理者の側から一般ユーザーの画面は開けない | `testForbidsUserScreensOnAdminSide` | `admin` でログインし、PG03 を開く | 403 になる（D22） |
+| ログインしたまま、もう一方のログイン画面は開けない | `testRedirectsLoginScreenToLoggedInSide` | `web` でログインして PG07 を開く。`admin` でログインして PG02 を開く | それぞれ PG03、PG08 へ移る（D26） |
+| 申請一覧は、ログインしている側の画面になる | `testShowsCorrectionRequestListOfLoggedInSide` | 管理者と一般ユーザーに、違う備考で申請を1件ずつ作る。`web` と `admin` のそれぞれでログインして、申請一覧を開く | `web` では管理者の申請だけが出る（PG06）。`admin` では両方の申請が出る（PG12） |

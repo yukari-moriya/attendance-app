@@ -13,27 +13,27 @@
 | | POST | `/register` | Fortify（`CreateNewUser`） | `guest` | — |
 | PG02 ログイン | GET | `/login` | Fortify | `guest` | `login` |
 | | POST | `/login` | Fortify | `guest` | — |
-| — | POST | `/logout` | Fortify | `auth` | `logout` |
-| PG03 勤怠登録 | GET | `/attendance` | `StampController@show` | `auth`、`role:staff` | `stamp.show` |
-| | POST | `/attendance` | `StampController@store` | `auth`、`role:staff` | `stamp.store` |
-| PG04 勤怠一覧 | GET | `/attendance/list` | `AttendanceRecordController@listMonthly` | `auth`、`role:staff` | `attendance-records.list-monthly` |
-| PG05 勤怠詳細 | GET | `/attendance/detail/{attendanceRecord}` | `AttendanceRecordController@show` | `auth`、`role:staff` | `attendance-records.show` |
-| | POST | `/attendance/detail/{attendanceRecord}` | `CorrectionRequestController@store` | `auth`、`role:staff`、`can:requestCorrection,attendanceRecord` | `correction-requests.store` |
-| PG06・PG12 申請一覧 | GET | `/stamp_correction_request/list` | `CorrectionRequestController@list` | `auth` | `correction-requests.list` |
+| — | POST | `/logout` | Fortify | `auth:web` | `logout` |
+| PG03 勤怠登録 | GET | `/attendance` | `StampController@show` | `auth:web` | `stamp.show` |
+| | POST | `/attendance` | `StampController@store` | `auth:web` | `stamp.store` |
+| PG04 勤怠一覧 | GET | `/attendance/list` | `AttendanceRecordController@listMonthly` | `auth:web` | `attendance-records.list-monthly` |
+| PG05 勤怠詳細 | GET | `/attendance/detail/{attendanceRecord}` | `AttendanceRecordController@show` | `auth:web` | `attendance-records.show` |
+| | POST | `/attendance/detail/{attendanceRecord}` | `CorrectionRequestController@store` | `auth:web`、`can:requestCorrection,attendanceRecord` | `correction-requests.store` |
+| PG06・PG12 申請一覧 | GET | `/stamp_correction_request/list` | `CorrectionRequestController@list` | `auth:admin,web` | `correction-requests.list` |
 | PG07 管理者ログイン | GET | `/admin/login` | Fortify の `AuthenticatedSessionController@create` | `guest` | `admin.login` |
 | | POST | `/admin/login` | Fortify の `AuthenticatedSessionController@store` | `guest` | — |
-| — | POST | `/admin/logout` | Fortify の `AuthenticatedSessionController@destroy` | `auth` | `admin.logout` |
-| PG08 日次勤怠一覧 | GET | `/admin/attendance/list` | `Admin\AttendanceRecordController@listDaily` | `auth`、`role:admin` | `admin.attendance-records.list-daily` |
-| PG09 勤怠詳細 | GET | `/admin/attendance/{attendanceRecord}` | `Admin\AttendanceRecordController@show` | `auth`、`role:admin` | `admin.attendance-records.show` |
-| | POST | `/admin/attendance/{attendanceRecord}` | `Admin\AttendanceRecordController@update` | `auth`、`role:admin` | `admin.attendance-records.update` |
-| PG10 スタッフ一覧 | GET | `/admin/staff/list` | `Admin\StaffController@list` | `auth`、`role:admin` | `admin.staff.list` |
-| PG11 スタッフ別勤怠一覧 | GET | `/admin/attendance/staff/{user}` | `Admin\StaffAttendanceController@listMonthly` | `auth`、`role:admin` | `admin.staff-attendance.list-monthly` |
-| PG13 修正申請承認 | GET | `/stamp_correction_request/approve/{correctionRequest}` | `Admin\CorrectionApprovalController@show` | `auth`、`role:admin` | `admin.correction-requests.show` |
-| | POST | `/stamp_correction_request/approve/{correctionRequest}` | `Admin\CorrectionApprovalController@approve` | `auth`、`role:admin` | `admin.correction-requests.approve` |
+| — | POST | `/admin/logout` | Fortify の `AuthenticatedSessionController@destroy` | `auth:admin` | `admin.logout` |
+| PG08 日次勤怠一覧 | GET | `/admin/attendance/list` | `Admin\AttendanceRecordController@listDaily` | `auth:admin` | `admin.attendance-records.list-daily` |
+| PG09 勤怠詳細 | GET | `/admin/attendance/{attendanceRecord}` | `Admin\AttendanceRecordController@show` | `auth:admin` | `admin.attendance-records.show` |
+| | POST | `/admin/attendance/{attendanceRecord}` | `Admin\AttendanceRecordController@update` | `auth:admin` | `admin.attendance-records.update` |
+| PG10 スタッフ一覧 | GET | `/admin/staff/list` | `Admin\StaffController@list` | `auth:admin` | `admin.staff.list` |
+| PG11 スタッフ別勤怠一覧 | GET | `/admin/attendance/staff/{user}` | `Admin\StaffAttendanceController@listMonthly` | `auth:admin` | `admin.staff-attendance.list-monthly` |
+| PG13 修正申請承認 | GET | `/stamp_correction_request/approve/{correctionRequest}` | `Admin\CorrectionApprovalController@show` | `auth:admin` | `admin.correction-requests.show` |
+| | POST | `/stamp_correction_request/approve/{correctionRequest}` | `Admin\CorrectionApprovalController@approve` | `auth:admin` | `admin.correction-requests.approve` |
 
 - パスの形は画面設計のとおり。`{id}` の名前は、ルートモデルバインディングで使うモデルの名前にする（`{attendanceRecord}` など）。
 - ID の部分には `whereNumber()` を付ける。`/admin/attendance/list` と `/admin/attendance/staff/{user}` を、`/admin/attendance/{attendanceRecord}` と取り違えないようにするため。
-- Fortify が登録するルート（`/register`、`/login`、`/logout`）は、Fortify にまかせる。`/admin/login` と `/admin/logout` は、Fortify のコントローラーを指すルートを `routes/web.php` に足す（D6）。`/admin/login` の POST には、`/login` と同じログインの回数制限（`throttle:login`）を付ける。
+- Fortify が登録するルート（`/register`、`/login`、`/logout`）は、Fortify にまかせる。`/admin/login` と `/admin/logout` は、Fortify のコントローラーを指すルートを `routes/web.php` に足す（D6）。`/admin/login` の POST には、`/login` と同じログインの回数制限（`throttle:login`）を付ける。Fortify のコントローラーが使うガードは、`FortifyServiceProvider` で、パスが `admin/*` なら `admin`、ほかは `web` にする（D6）。Fortify は `config/fortify.php` の `guard` に書いたガードしか使わない。また、コントローラーはルートのミドルウェアより先に作られるので、ミドルウェアではガードを切り替えられないため。
 - `stamp.store` と `correction-requests.store` には `->block()` を付ける。同じセッションからの送信を順番に処理し、ダブルクリックの2つの送信が、同時に確認を通らないようにするため（D17）。確認は、打刻なら `StampRequest` の確認、修正申請なら承認待ちの申請がないことの確認。ロックを使えるキャッシュドライバーが要る（初期値の `file` は使える）。
 - 月次一覧は `?month=2026-12`、日次一覧は `?date=2026-12-16` で表示する期間を受け取る。形式が正しくないときは、今月・今日を出す。名前は応用の公開 API（FN058）の `month`・`date` とそろえる。
 - 管理者の直接修正は、提供 Blade のフォームのとおり POST で受ける。
@@ -67,7 +67,7 @@ flowchart LR
 | 一般ユーザー（`layouts/app`） | 勤怠 → PG03、勤怠一覧 → PG04、申請 → PG06、レポート → マイ勤怠レポート（応用）、ログアウト → PG02 |
 | 一般ユーザーで、今日のステータスが退勤済のとき | 今月の出勤一覧 → PG04、申請一覧 → PG06、レポート → マイ勤怠レポート（応用）、ログアウト → PG02 |
 | 管理者（`layouts/admin-app`） | 勤怠一覧 → PG08、スタッフ一覧 → PG10、申請一覧 → PG12、ログアウト → PG07 |
-| どちらも | ロゴ → `/`（役割ごとの最初の画面へ。未ログインなら PG02） |
+| どちらも | ロゴ → `/`（ログインしている側の最初の画面へ。未ログインなら PG02） |
 
 - 退勤後のヘッダーは Figma のとおり。提供 Blade にはないので足す（D14）。今日のステータスで決まるので、PG03 だけでなく一般ユーザーのどの画面でも、退勤してから 0 時までは退勤後のヘッダーにする。`layouts/app` は `User::hasClockedOutToday()` で出し分ける。
 - 「レポート」は Figma にない応用のリンクで、提供 Blade が足している。退勤後のヘッダーにも残す。
@@ -77,40 +77,42 @@ flowchart LR
 | 送信 | 成功したとき | 失敗したとき |
 |---|---|---|
 | 会員登録 | PG03（FN005） | PG01 にエラーを出す |
-| ログイン | 一般ユーザーは PG03、管理者は PG08 | 送ったログイン画面にエラーを出す |
+| ログイン | PG02 からは PG03（管理者も。D24）、PG07 からは PG08 | 送ったログイン画面にエラーを出す |
 | 打刻 | PG03 | PG03（何も記録しない。D17） |
 | 修正申請 | PG05（承認待ちの表示になる） | PG05 にエラーを出す |
 | 直接修正 | PG09 | PG09 にエラーを出す |
 | 承認 | PG13（「承認済み」の表示になる） | PG13（何も変えない。D17） |
-| ログアウト | 一般ユーザーは PG02、管理者は PG07 | — |
+| ログアウト | `/logout` は PG02、`/admin/logout` は PG07 | — |
 
 ## 認証と権限
 
 | 区分 | 対象 | 入れなかったとき |
 |---|---|---|
-| 未ログインだけ（`guest`） | PG01、PG02、PG07 | 役割ごとの最初の画面へ移す（`RedirectIfAuthenticated`） |
-| 一般ユーザーだけ（`auth`、`role:staff`） | PG03〜PG05 と、その送信 | 未ログインは PG02 へ移す。管理者は 403 |
-| 管理者だけ（`auth`、`role:admin`） | PG08〜PG11、PG13 と、その送信 | 未ログインは PG07 へ移す（`admin/*` のとき。`Authenticate`）。一般ユーザーは 403 |
-| ログイン中なら両方（`auth`） | PG06・PG12、ログアウト | 未ログインは PG02 へ移す |
+| 未ログインだけ（`guest`） | PG01、PG02、PG07 | ログインしている側の最初の画面へ移す（`RedirectIfAuthenticated`。D26） |
+| 一般ユーザーの側（`auth:web`） | PG03〜PG05 と、その送信、`/logout` | 未ログインは PG02 へ移す。`admin` でログインしていれば 403（D22） |
+| 管理者の側（`auth:admin`） | PG08〜PG11、PG13 と、その送信、`/admin/logout` | 未ログインは PG07 へ移す。`web` でログインしていれば 403（D22） |
+| どちらの側でも（`auth:admin,web`） | PG06・PG12 | 未ログインは PG02 へ移す |
 
-- 一般ユーザーと管理者は、同じ `web` ガードを使い、`is_admin` で分ける（D7）。`role` ミドルウェア（`EnsureUserRole`）が、ログイン中のユーザーの役割を確かめる。
-- ログイン画面ごとに、通す役割を分ける（D6・D22）。Fortify の `authenticateUsing()` で、メールアドレスとパスワードが合っていても、PG02 では管理者を、PG07 では一般ユーザーを通さず、「ログイン情報が登録されていません」を出す。
-- 申請一覧（PG06・PG12）は同じパスを使う（画面設計の PG12 の留意点）。`CorrectionRequestController@list` が、ログイン中のユーザーの役割で、出す Blade と申請の範囲を分ける。
-- 一般ユーザーが、ほかの人の勤怠の詳細（PG05）を URL で開いたとき、申請を送ったときは 403 にする（D22）。確かめるのは `AttendanceRecordPolicy`（`view`：本人か管理者、`requestCorrection`：本人だけ）。`view` はコントローラーで `$this->authorize()` を呼んで確かめ、`requestCorrection` はルートの `can` ミドルウェアで確かめる。申請の送信は、`AttendanceDetailRequest` の検証がコントローラーの中身より先に走るので、入力が不正でも 403 にするために、検証より先に動くミドルウェアで確かめる。応用では、公開 API のための `update`・`delete` を足す（FN067）。
+- 一般ユーザーの画面は `web`、管理者の画面は `admin` のガードを使う（D7）。どちらのガードも `users` テーブルを使う（`config/auth.php` に `admin` ガードを足す）。管理者が PG02 からログインすると、`web` でログインして一般ユーザーの画面を使う（D24）。
+- PG07 は管理者だけを通す（D22）。Fortify の `authenticateUsing()` で、メールアドレスとパスワードが合っていても、PG07 では一般ユーザーを通さず、「ログイン情報が登録されていません」を出す。PG02 は管理者も通す（D24）。
+- `web` と `admin` には同時にログインさせない（D26）。`RedirectIfAuthenticated` は、ルートが渡すガード（Fortify のルートは `web`）にかかわらず、`admin`・`web` の両方を確かめる。どちらかでログインしていれば、その側の最初の画面へ移す。
+- `Authenticate` は、ルートが求めるガードでログインしていないときに、もう一方のガードでログインしていれば 403 にする（D22）。どちらでもログインしていなければ、`admin` ガードだけを求めるルートは PG07 へ、ほかは PG02 へ移す。パスではなくガードで決めるので、PG13 も PG07 へ移る。
+- 申請一覧（PG06・PG12）は同じパスを使い、認証ミドルウェアで区別する（画面設計の PG12 の留意点）。ログインしているガードは、ルートの `auth:admin,web` が決める。`CorrectionRequestController@list` は、`admin` でログインしていれば PG12 の、`web` なら PG06 の Blade と申請の範囲を使う。
+- 一般ユーザーの側で（`web` でログインした管理者も）、ほかの人の勤怠の詳細（PG05）を URL で開いたときと、申請を送ったときは 403 にする（D22）。確かめるのは `AttendanceRecordPolicy`（`view`・`requestCorrection`。どちらも本人だけ）。`view` はコントローラーで `$this->authorize()` を呼んで確かめ、`requestCorrection` はルートの `can` ミドルウェアで確かめる。申請の送信は、`AttendanceDetailRequest` の検証がコントローラーの中身より先に走るので、入力が不正でも 403 にするために、検証より先に動くミドルウェアで確かめる。応用では、公開 API のための `update`・`delete` を足す（FN067）。
 - Fortify は会員登録だけを使い、パスワードのリセット、プロフィールの更新、2段階認証は使わない（`config/fortify.php` の `features`）。メール認証は応用で足す。
-- ログイン後・ログアウト後の移動先は、Fortify の `LoginResponse`・`LogoutResponse` を差し替えて役割で分ける。会員登録のあとは PG03 へ移す（`config/fortify.php` の `home` を `/attendance` にする）。
+- ログイン後・ログアウト後の移動先は、Fortify の `LoginResponse`・`LogoutResponse` を差し替えて、ログイン画面（ガード）で分ける。会員登録のあとは PG03 へ移す（`config/fortify.php` の `home` を `/attendance` にする）。
 
 ## 画面ごとの処理
 
 | 画面 | アクション | 処理 |
 |---|---|---|
-| — | `HomeController@redirect` | 未ログインなら PG02、一般ユーザーなら PG03、管理者なら PG08 へ移す（D22） |
+| — | `HomeController@redirect` | `admin` でログインしていれば PG08 へ、`web` なら PG03 へ、未ログインなら PG02 へ移す（D22） |
 | PG03 | `StampController@show` | ログイン中のユーザーの打刻ステータス（[rules.md](rules.md)）と、今日の日付・今の時刻を Blade に渡す |
 | | `StampController@store` | `StampRequest` で、押した打刻が今のステータスで押せるか確かめ、`clockIn()`・`clockOut()`・`startBreak()`・`endBreak()` のどれかを呼ぶ |
 | PG04 | `AttendanceRecordController@listMonthly` | 表示月の、ログイン中のユーザーの勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
 | PG05 | `AttendanceRecordController@show` | `AttendanceRecordPolicy` の `view` で、自分の勤怠か確かめる。承認待ちの申請があれば申請の内容を、なければ今の勤怠を、詳細として組み立てる（`toDetail()`） |
 | | `CorrectionRequestController@store` | 自分の勤怠かは、ルートの `can:requestCorrection`（`AttendanceRecordPolicy`）が先に確かめる。`AttendanceDetailRequest` で検証する。承認待ちの申請があれば、何もせず PG05 へ戻す（D17）。なければ `CorrectionRequest::createWithBreaks()` で申請を作る |
-| PG06・PG12 | `CorrectionRequestController@list` | 一般ユーザーなら自分の申請を、管理者なら管理者を含む全ユーザーの申請を（D25）、申請日時の古い順に読む。承認待ち・承認済みのタブへの振り分けは、Blade が申請の状態で行う |
+| PG06・PG12 | `CorrectionRequestController@list` | `web` でログインしていれば自分の申請を、`admin` なら管理者を含む全ユーザーの申請を（D25）、申請日時の古い順に読む。承認待ち・承認済みのタブへの振り分けは、Blade が申請の状態で行う |
 | PG08 | `Admin\AttendanceRecordController@listDaily` | 管理者を含む全ユーザーと、表示日の勤怠を読む。ユーザーと勤怠の突き合わせは、提供 Blade が行う（D25） |
 | PG09 | `Admin\AttendanceRecordController@show` | 今の勤怠を詳細として組み立てる（`toDetail()`） |
 | | `Admin\AttendanceRecordController@update` | `AttendanceDetailRequest` で検証し、`updateWithBreaks()` で勤怠と休憩を書き換える |
@@ -235,7 +237,7 @@ flowchart LR
 | 1 | PG01 | 何も入力せずに登録する | FN003 のメッセージが、項目ごとに出る |
 | 2 | PG01 | 正しく入力して登録する | PG03 に移り、「勤務外」が出る（FN005） |
 | 3 | PG01・PG02 | 「ログインはこちら」「会員登録はこちら」を押す | 互いの画面に移る（FN004・FN010） |
-| 4 | PG02 | 未入力、誤ったメールアドレス、user3 でログインする | FN009 のメッセージが出る。user3 は「ログイン情報が登録されていません」（D22） |
+| 4 | PG02 | 未入力、誤ったメールアドレスでログインする | FN009 のメッセージが出る |
 | 5 | PG03 | 開く | 日付と時刻が今と一致する（FN018） |
 | 6 | PG03 | 出勤 → 休憩入 → 休憩戻 → 休憩入 → 休憩戻 → 退勤 と押す | ステータスとボタンが FN019〜FN022 のとおりに変わり、退勤後は「お疲れ様でした。」が出て、出勤ボタンが出ない。ヘッダーが「今月の出勤一覧」「申請一覧」「レポート」「ログアウト」に変わり、PG04 などに移っても変わったまま |
 | 7 | PG03 | 出勤したあと、ブラウザの「戻る」で前の画面から出勤を押す | 何も記録されず、「出勤中」のまま（D17） |
@@ -244,7 +246,7 @@ flowchart LR
 | 10 | PG05 | FN029 の4つの誤りで送る | それぞれのメッセージが出る |
 | 11 | PG05 | 正しく直して送る | 承認待ちの表示になり、「承認待ちのため修正はできません。」が出る（FN027） |
 | 12 | PG06 | 開き、「詳細」を押す | 11 の申請が「承認待ち」に出て、「詳細」で PG05 に移る（FN031・FN033） |
-| 13 | — | user1 で `/admin/attendance/list` を開く | 403 になる |
+| 13 | — | user1 と、PG02 からログインした user3 で、`/admin/attendance/list` を開く | どちらも 403 になる（D22） |
 | 14 | PG07 | 未入力、誤ったメールアドレス、user1 でログインする | FN016 のメッセージが出る。user1 は「ログイン情報が登録されていません」（D22） |
 | 15 | PG08 | 開き、前日・翌日を押す | 今日から始まり、その日に勤怠があるユーザーだけが出る。退勤前は退勤・合計が空（FN034・FN035） |
 | 16 | PG09 | 「詳細」から開き、FN039 の4つの誤りで送る | 内容が一致し、それぞれのメッセージが出る |
@@ -253,6 +255,8 @@ flowchart LR
 | 19 | PG11 | スタッフの「詳細」から開き、前月・翌月、「詳細」を押す。user3 の「詳細」も開く | 選んだスタッフの月次の勤怠が出て、「詳細」で PG09 に移る。user3 の勤怠も出る（FN043・FN044・FN046・D25） |
 | 20 | PG12 | 開き、「詳細」を押す | user3 を含む全ユーザーの申請がタブに分かれて出て、「詳細」で PG13 に移る（FN047〜FN049） |
 | 21 | PG13 | 承認する | 「承認済み」の表示になる。PG12 と user1 の PG06 で承認済みに移り、user1 の勤怠が申請の内容になる（FN051） |
-| 22 | — | user3 で `/attendance` を開く | 403 になる |
+| 22 | — | PG07 からログインした user3 で `/attendance` を開く | 403 になる（D22） |
 | 23 | — | 未ログインで `/attendance`、`/admin/attendance/list`、`/` を開く | それぞれ PG02、PG07、PG02 に移る |
 | 24 | — | 一般ユーザーと管理者でログアウトする | それぞれ PG02、PG07 に移る（FN013・FN017） |
+| 25 | PG02 | user3 でログインし、打刻してから、申請一覧を開く | PG03 に移り、打刻できる。申請一覧は PG06（一般ユーザーのヘッダーで、user3 の申請だけ）が出る（D24） |
+| 26 | PG07 | No.25 のログインのまま PG07 を開く。ログアウトしてから、PG07 から user3 でログインする | PG07 を開くと PG03 に移る。ログインし直すと PG08 に移る（D26） |
