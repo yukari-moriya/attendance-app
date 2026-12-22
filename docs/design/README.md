@@ -82,6 +82,7 @@
 | | `Admin/StaffController.php` | スタッフ一覧 | 新規 |
 | | `Admin/StaffAttendanceController.php` | スタッフ別の月次一覧 | 新規 |
 | | `Admin/CorrectionApprovalController.php` | 承認画面と承認 | 新規 |
+| | `Concerns/ResolvesMonth.php` | 月次一覧の表示月を `?month=` から決める（一般の勤怠一覧とスタッフ別勤怠一覧で共用するトレイト） | 新規 |
 | FormRequest | `app/Http/Requests/RegisterRequest.php`、`LoginRequest.php`、`StampRequest.php`、`AttendanceDetailRequest.php` | [validation.md](validation.md) | 新規 |
 | ミドルウェア | `app/Http/Middleware/EnsureUserRole.php` | `role:admin` / `role:staff`。権限のない画面を 403 にする | 新規 |
 | | `Authenticate.php` | 未ログインのときの移動先を、`admin/*` なら `/admin/login` にする | 変更 |
