@@ -63,6 +63,21 @@ class CorrectionRequest extends Model
         });
     }
 
+    public function approve(): void
+    {
+        DB::transaction(function () {
+            $this->attendanceRecord->updateWithBreaks(
+                $this->only(['clock_in_at', 'clock_out_at', 'comment']),
+                $this->breaks
+                    ->map(fn (CorrectionRequestBreak $break) => $break->only(['started_at', 'ended_at']))
+                    ->all(),
+            );
+
+            $this->status = self::STATUS_APPROVED;
+            $this->save();
+        });
+    }
+
     public function scopeOrderByRequestedAt(Builder $query): void
     {
         $query->orderBy('correction_requests.created_at')
