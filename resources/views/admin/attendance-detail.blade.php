@@ -42,7 +42,12 @@
                 <div class="error-message">
                     <div></div>
                     <div class="error-message__item">
-                        {{ $errors->first('clock_in_at') ?: $errors->first('clock_out_at') }}
+                        @error('clock_in_at')
+                            {{ $message }}
+                        @enderror
+                        @error('clock_out_at')
+                            {{ $message }}
+                        @enderror
                     </div>
                 </div>
 

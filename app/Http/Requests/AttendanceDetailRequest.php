@@ -8,7 +8,11 @@ use Illuminate\Validation\Validator;
 
 class AttendanceDetailRequest extends FormRequest
 {
-    private const CLOCK_MESSAGE = '出勤時間もしくは退勤時間が不適切な値です';
+    private const CLOCK_IN_MESSAGE = '出勤時間が不適切な値です';
+
+    private const CLOCK_OUT_MESSAGE = '退勤時間が不適切な値です';
+
+    private const CLOCK_ORDER_MESSAGE = '出勤時間もしくは退勤時間が不適切な値です';
 
     private const BREAK_MESSAGE = '休憩時間が不適切な値です';
 
@@ -26,7 +30,7 @@ class AttendanceDetailRequest extends FormRequest
     {
         return [
             'clock_in_at' => ['required', 'date_format:H:i'],
-            'clock_out_at' => ['required', 'date_format:H:i', 'after:clock_in_at'],
+            'clock_out_at' => ['required', 'date_format:H:i'],
             'breaks.*.started_at' => ['required_with:breaks.*.ended_at', 'date_format:H:i'],
             'breaks.*.ended_at' => ['required_with:breaks.*.started_at', 'date_format:H:i', 'after:breaks.*.started_at'],
             'comment' => ['required', 'string', 'max:255'],
@@ -39,11 +43,10 @@ class AttendanceDetailRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'clock_in_at.required' => self::CLOCK_MESSAGE,
-            'clock_in_at.date_format' => self::CLOCK_MESSAGE,
-            'clock_out_at.required' => self::CLOCK_MESSAGE,
-            'clock_out_at.date_format' => self::CLOCK_MESSAGE,
-            'clock_out_at.after' => self::CLOCK_MESSAGE,
+            'clock_in_at.required' => self::CLOCK_IN_MESSAGE,
+            'clock_in_at.date_format' => self::CLOCK_IN_MESSAGE,
+            'clock_out_at.required' => self::CLOCK_OUT_MESSAGE,
+            'clock_out_at.date_format' => self::CLOCK_OUT_MESSAGE,
             'breaks.*.started_at.required_with' => self::BREAK_MESSAGE,
             'breaks.*.started_at.date_format' => self::BREAK_MESSAGE,
             'breaks.*.ended_at.required_with' => self::BREAK_MESSAGE,
@@ -58,6 +61,12 @@ class AttendanceDetailRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             if ($validator->errors()->hasAny(['clock_in_at', 'clock_out_at'])) {
+                return;
+            }
+
+            if (self::toTime($this->input('clock_in_at'))->gte(self::toTime($this->input('clock_out_at')))) {
+                $validator->errors()->add('clock_out_at', self::CLOCK_ORDER_MESSAGE);
+
                 return;
             }
 
