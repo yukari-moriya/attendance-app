@@ -33,7 +33,6 @@
                     <input class="applied-form__input" type="text" value="{{ \Carbon\Carbon::parse($correctionRequest->clock_out_at)->format('H:i') }}" readonly>
                 </div>
             </div>
-            {{-- 休憩は「休憩」「休憩2」「休憩3」…とセクションを分けて表示 --}}
             @foreach($correctionRequest->breaks as $index => $break)
                 <div class="applied-form__group">
                     <label class="applied-form__header">{{ $index === 0 ? '休憩' : '休憩' . ($index + 1) }}</label>

@@ -22,7 +22,6 @@
                 <div class="form__group">
                     <label class="form__header">日付</label>
                     <div class="form__input-group">
-                        {{-- 日付は表示のみ（修正不可）。名前欄と同様に枠線（border）を外す --}}
                         <input class="form__input form__input--date" type="text" value="{{ $detail['year'] }}" readonly>
                         <input class="form__input form__input--date" type="text" value="{{ $detail['date'] }}" readonly>
                     </div>
@@ -51,8 +50,6 @@
                     </div>
                 </div>
 
-                {{-- 休憩は「休憩」「休憩2」…とセクション分け表示。エラーは各行の入力欄の直下に個別表示する。
-                     エラーのあとは送った行（空の行を含む）を出し直す。最初は今ある休憩の末尾に、新しい休憩を追加できる空欄を1つ用意する --}}
                 @php
                     $breaks = old('breaks', array_merge($detail['breaks'], [['started_at' => null, 'ended_at' => null]]));
                 @endphp

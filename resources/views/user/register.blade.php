@@ -9,11 +9,6 @@
     <div class="register__heading">
         <h1 class="register__heading--item">会員登録</h1>
     </div>
-    @if(session('message'))
-    <div class="alert-success">
-        {{ session('message') }}
-    </div>
-    @endif
     <form class="form" action="/register" method="post" novalidate>
         @csrf
         <div class="form__group">
