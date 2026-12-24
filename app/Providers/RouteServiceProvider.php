@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Http\Request;
@@ -22,9 +21,9 @@ class RouteServiceProvider extends ServiceProvider
 
     public const ADMIN_HOME = '/admin/attendance/list';
 
-    public static function homePathFor(User $user): string
+    public static function homePathFor(string $guard): string
     {
-        return $user->is_admin ? self::ADMIN_HOME : self::HOME;
+        return $guard === AuthServiceProvider::GUARD_ADMIN ? self::ADMIN_HOME : self::HOME;
     }
 
     /**

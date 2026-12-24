@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Providers\AuthServiceProvider;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
-    public function redirect(Request $request): RedirectResponse
+    public function redirect(): RedirectResponse
     {
-        $user = $request->user();
+        $guard = AuthServiceProvider::findLoggedInGuard();
 
-        if (! $user) {
+        if ($guard === null) {
             return redirect()->route('login');
         }
 
-        return redirect(RouteServiceProvider::homePathFor($user));
+        return redirect(RouteServiceProvider::homePathFor($guard));
     }
 }

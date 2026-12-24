@@ -25,7 +25,7 @@ class AttendanceListTest extends TestCase
         ]);
         $this->createAttendanceRecord($admin);
 
-        $response = $this->actingAs($admin)->get('/admin/attendance/list');
+        $response = $this->actingAs($admin, 'admin')->get('/admin/attendance/list');
 
         $response->assertSeeInOrder([
             '山田 太郎', '09:00', '18:00', '1:00', '8:00',
@@ -37,7 +37,7 @@ class AttendanceListTest extends TestCase
 
     public function testShowsToday(): void
     {
-        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/attendance/list');
+        $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/list');
 
         $response->assertSee('2026年12月16日の勤怠');
         $response->assertSee('2026/12/16');
@@ -47,7 +47,7 @@ class AttendanceListTest extends TestCase
     {
         $this->createAttendanceRecord(User::factory()->create(['name' => '山田 太郎']), '2026-12-15');
 
-        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/attendance/list');
+        $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/list');
 
         $response->assertSee('?date=2026-12-15', false);
 
@@ -61,7 +61,7 @@ class AttendanceListTest extends TestCase
     {
         $this->createAttendanceRecord(User::factory()->create(['name' => '山田 太郎']), '2026-12-17');
 
-        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/attendance/list');
+        $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/list');
 
         $response->assertSee('?date=2026-12-17', false);
 

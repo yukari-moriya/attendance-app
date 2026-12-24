@@ -67,6 +67,15 @@ class AttendanceDetailTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function testForbidsAdminOnUserSideOpeningOtherUsersAttendanceDetail(): void
+    {
+        $attendanceRecord = AttendanceRecord::factory()->create();
+
+        $response = $this->actingAs(User::factory()->admin()->create(), 'web')->get('/attendance/detail/'.$attendanceRecord->id);
+
+        $response->assertForbidden();
+    }
+
     private function createAttendanceRecordWithBreak(User $user): AttendanceRecord
     {
         $attendanceRecord = AttendanceRecord::factory()->for($user)->create();

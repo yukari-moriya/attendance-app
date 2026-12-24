@@ -18,11 +18,13 @@ class StaffTest extends TestCase
         User::factory()->create(['name' => '佐藤 花子', 'email' => 'hanako@example.com']);
         $admin = User::factory()->admin()->create(['name' => '鈴木 一郎', 'email' => 'ichiro@example.com']);
 
-        $response = $this->actingAs($admin)->get('/admin/staff/list');
+        $response = $this->actingAs($admin, 'admin')->get('/admin/staff/list');
 
-        $response->assertSeeInOrder(['山田 太郎', 'taro@example.com', '佐藤 花子', 'hanako@example.com']);
-        $response->assertDontSee('鈴木 一郎');
-        $response->assertDontSee('ichiro@example.com');
+        $response->assertSeeInOrder([
+            '山田 太郎', 'taro@example.com',
+            '佐藤 花子', 'hanako@example.com',
+            '鈴木 一郎', 'ichiro@example.com',
+        ]);
     }
 
     public function testShowsStaffAttendanceRecords(): void
@@ -37,7 +39,7 @@ class StaffTest extends TestCase
             'clock_out_at' => '19:00:00',
         ]);
 
-        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/attendance/staff/'.$user->id);
+        $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/staff/'.$user->id);
 
         $response->assertSeeInOrder([
             '12/01(火)', '09:00', '18:00', '1:00', '8:00',
@@ -53,7 +55,7 @@ class StaffTest extends TestCase
         $user = User::factory()->create();
         $this->createAttendanceRecord($user, '2026-11-16');
 
-        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/attendance/staff/'.$user->id);
+        $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/staff/'.$user->id);
 
         $response->assertSee('?month=2026-11', false);
 
@@ -67,7 +69,7 @@ class StaffTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/attendance/staff/'.$user->id);
+        $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/staff/'.$user->id);
 
         $response->assertSee('?month=2027-01', false);
 
@@ -83,7 +85,7 @@ class StaffTest extends TestCase
         $attendanceRecord = $this->createAttendanceRecord($user, '2026-12-16');
         $detailUrl = '/admin/attendance/'.$attendanceRecord->id;
 
-        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/attendance/staff/'.$user->id);
+        $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/staff/'.$user->id);
 
         $response->assertSee($detailUrl, false);
 

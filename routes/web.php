@@ -27,10 +27,10 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])
-    ->middleware('auth')
+    ->middleware('auth:admin')
     ->name('admin.logout');
 
-Route::middleware(['auth', 'role:staff'])->group(function () {
+Route::middleware('auth:web')->group(function () {
     Route::get('/attendance', [StampController::class, 'show'])->name('stamp.show');
     Route::post('/attendance', [StampController::class, 'store'])->block()->name('stamp.store');
     Route::get('/attendance/list', [AttendanceRecordController::class, 'listMonthly'])->name('attendance-records.list-monthly');
@@ -45,10 +45,10 @@ Route::middleware(['auth', 'role:staff'])->group(function () {
 });
 
 Route::get('/stamp_correction_request/list', [CorrectionRequestController::class, 'list'])
-    ->middleware('auth')
+    ->middleware('auth:web')
     ->name('correction-requests.list');
 
-Route::middleware(['auth', 'role:admin'])->group(function () {
+Route::middleware('auth:admin')->group(function () {
     Route::get('/admin/attendance/list', [Admin\AttendanceRecordController::class, 'listDaily'])->name('admin.attendance-records.list-daily');
     Route::get('/admin/attendance/{attendanceRecord}', [Admin\AttendanceRecordController::class, 'show'])
         ->whereNumber('attendanceRecord')

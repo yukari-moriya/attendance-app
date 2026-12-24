@@ -2,10 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Providers\AuthServiceProvider;
 use App\Providers\RouteServiceProvider;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class RedirectIfAuthenticated
@@ -15,14 +15,13 @@ class RedirectIfAuthenticated
      *
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle(Request $request, Closure $next, string ...$guards): Response
+    public function handle(Request $request, Closure $next): Response
     {
-        $guards = empty($guards) ? [null] : $guards;
+        // ルートが渡すガードにかかわらず、admin・web の両方を確かめる（D26）
+        $guard = AuthServiceProvider::findLoggedInGuard();
 
-        foreach ($guards as $guard) {
-            if (Auth::guard($guard)->check()) {
-                return redirect(RouteServiceProvider::homePathFor(Auth::guard($guard)->user()));
-            }
+        if ($guard !== null) {
+            return redirect(RouteServiceProvider::homePathFor($guard));
         }
 
         return $next($request);

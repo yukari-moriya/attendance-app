@@ -11,7 +11,7 @@ class StaffController extends Controller
     public function list(): View
     {
         return view('admin.staff-list', [
-            'users' => User::staff()->orderBy('id')->get(),
+            'users' => User::orderBy('id')->get(),
         ]);
     }
 }
