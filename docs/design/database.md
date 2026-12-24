@@ -62,7 +62,7 @@ erDiagram
 
 - 勤怠は、1人につき1日1件（`UNIQUE(user_id, worked_on)`）。
 - 修正申請は、勤怠を通してユーザーにつながる。申請するのは勤怠の本人だけなので、`user_id` は持たない。
-- 日付と時刻は別々のカラムに持つ。日付をまたぐ勤務は扱わないため（B3）。
+- 日付と時刻は別々のカラムに持つ。日付をまたぐ勤務は扱わないため（D27）。
 - ID と外部キーは、すべて `bigint unsigned`。
 
 ## テーブル定義
@@ -88,8 +88,8 @@ erDiagram
 |---|---|---|---|---|---|
 | id | bigint unsigned | ○ | ○ | | `$table->id()` |
 | user_id | bigint unsigned | | ○ | users.id | ON DELETE CASCADE（`foreignId()->constrained()->cascadeOnDelete()`） |
-| worked_on | date | | ○ | | 勤務した日（出勤した日。B3） |
-| clock_in_at | time | | ○ | | 出勤時刻。秒まで記録する（B11） |
+| worked_on | date | | ○ | | 勤務した日（出勤した日。D27） |
+| clock_in_at | time | | ○ | | 出勤時刻。秒まで記録する（D31） |
 | clock_out_at | time | | | | 退勤時刻。退勤するまで NULL |
 | comment | varchar(255) | | | | 備考。打刻だけの日は NULL |
 | created_at / updated_at | timestamp | | | | `$table->timestamps()` |
@@ -160,7 +160,7 @@ erDiagram
 - 直接修正と承認では、休憩を入力された内容に置き換える（今の休憩を消して作り直す）。breaks の C・D はこのため。
 - 承認では、勤怠の出勤・退勤・休憩・備考を、申請の内容に置き換える（[rules.md](rules.md) の「修正申請の流れ」）。
 - 勤怠詳細（一般）は、承認待ちの申請があれば、その申請の内容を読み取り専用で出す。correction_requests と correction_request_breaks の R はこのため。
-- users に U・D はない（プロフィールの編集や退会がない）。attendance_records の D は、応用の公開 API で足す。correction_requests の D はない（却下・取り消しがない。B7）。
+- users に U・D はない（プロフィールの編集や退会がない）。attendance_records の D は、応用の公開 API で足す。correction_requests の D はない（却下・取り消しがない。D30）。
 - 表に書くのは、各機能の目的にあたる操作だけ。次の読み取り（R）は書かない。
   - `auth` ミドルウェアが、ログイン中のユーザーを users から読む R。ログイン後のすべての画面で、リクエストごとに起きる。
   - ルートモデルバインディングが対象を取り出す R。
