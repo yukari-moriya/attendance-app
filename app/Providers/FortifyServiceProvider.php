@@ -27,6 +27,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // 自動登録では使わないパスワード確認のルートも登録されるので、使うルートだけを routes/web.php に書く（D35）
+        Fortify::ignoreRoutes();
+
         // Fortify のコントローラーはルートのミドルウェアより先に作られるので、ガードは受け渡すときのパスで選ぶ（D6）
         $this->app->bind(StatefulGuard::class, fn () => Auth::guard(
             request()->is('admin/*') ? AuthServiceProvider::GUARD_ADMIN : AuthServiceProvider::GUARD_WEB
