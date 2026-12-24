@@ -128,6 +128,7 @@ erDiagram
 | created_at / updated_at | timestamp | | | | `$table->timestamps()` |
 
 - Laravel 標準のテーブル（`password_reset_tokens`、`failed_jobs`、`personal_access_tokens`）はそのまま残す。`personal_access_tokens` は応用の公開 API（Sanctum）で使う。テーブルは全部で 8 個。
+- 基本要件のあいだは、ER 図とテーブル仕様書には、アプリの5つのテーブルだけを書き、Laravel 標準の3つは書かない。`personal_access_tokens` を載せるかは、応用のあとに決める。
 - `users` には、標準のマイグレーションに `is_admin` を足す。まだ動いている DB がない新しいプロジェクトなので、変更用のマイグレーションは別に作らない。
 - マイグレーションは `sail artisan make:migration` で作る。外部キーの参照先を先に作るため、`attendance_records` → `breaks` → `correction_requests` → `correction_request_breaks` の順に実行されるようにする。
 

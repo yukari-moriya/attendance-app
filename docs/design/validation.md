@@ -8,7 +8,7 @@
 
 | FormRequest | 使う送信 | 使い方 |
 |---|---|---|
-| `RegisterRequest` | PG01 会員登録 | Fortify の `CreateNewUser` で、`rules()` と `messages()` を `Validator::make()` に渡して検証する（D5） |
+| `RegisterRequest` | PG01 会員登録 | Fortify の `CreateNewUser` で、`app(RegisterRequest::class)` で取り出す。取り出すときに、FormRequest の検証が走る（D5）。ユーザーは、`validated()` の値で作る |
 | `LoginRequest` | PG02・PG07 ログイン | Fortify の `LoginRequest` を継承する。`FortifyServiceProvider` で Fortify の `LoginRequest` と差し替える（D5） |
 | `StampRequest` | PG03 打刻 | `StampController@store` の引数で受け取る |
 | `AttendanceDetailRequest` | PG05 修正申請、PG09 直接修正 | 2つの送信で同じ検証を使う（FN029 と FN039 は同じ内容）。コントローラーの引数で受け取る |

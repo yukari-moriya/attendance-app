@@ -9,11 +9,11 @@
 | 画面 | メソッド | パス | コントローラー@アクション | ミドルウェア | ルート名 |
 |---|---|---|---|---|---|
 | — | GET | `/` | `HomeController@redirect` | — | `home` |
-| PG01 会員登録 | GET | `/register` | Fortify | `guest` | `register` |
-| | POST | `/register` | Fortify（`CreateNewUser`） | `guest` | — |
-| PG02 ログイン | GET | `/login` | Fortify | `guest` | `login` |
-| | POST | `/login` | Fortify | `guest` | — |
-| — | POST | `/logout` | Fortify | `auth:web` | `logout` |
+| PG01 会員登録 | GET | `/register` | Fortify の `RegisteredUserController@create` | `guest` | `register` |
+| | POST | `/register` | Fortify の `RegisteredUserController@store`（`CreateNewUser`） | `guest` | — |
+| PG02 ログイン | GET | `/login` | Fortify の `AuthenticatedSessionController@create` | `guest` | `login` |
+| | POST | `/login` | Fortify の `AuthenticatedSessionController@store` | `guest` | — |
+| — | POST | `/logout` | Fortify の `AuthenticatedSessionController@destroy` | `auth:web` | `logout` |
 | PG03 勤怠登録 | GET | `/attendance` | `StampController@show` | `auth:web` | `stamp.show` |
 | | POST | `/attendance` | `StampController@store` | `auth:web` | `stamp.store` |
 | PG04 勤怠一覧 | GET | `/attendance/list` | `AttendanceRecordController@listMonthly` | `auth:web` | `attendance-records.list-monthly` |
@@ -33,7 +33,7 @@
 
 - パスの形は画面設計のとおり。`{id}` の名前は、ルートモデルバインディングで使うモデルの名前にする（`{attendanceRecord}` など）。
 - ID の部分には `whereNumber()` を付ける。`/admin/attendance/list` と `/admin/attendance/staff/{user}` を、`/admin/attendance/{attendanceRecord}` と取り違えないようにするため。
-- Fortify が登録するルート（`/register`、`/login`、`/logout`）は、Fortify にまかせる。`/admin/login` と `/admin/logout` は、Fortify のコントローラーを指すルートを `routes/web.php` に足す（D6）。`/admin/login` の POST には、`/login` と同じログインの回数制限（`throttle:login`）を付ける。Fortify のコントローラーが使うガードは、`FortifyServiceProvider` で、パスが `admin/*` なら `admin`、ほかは `web` にする（D6）。Fortify は `config/fortify.php` の `guard` に書いたガードしか使わない。また、コントローラーはルートのミドルウェアより先に作られるので、ミドルウェアではガードを切り替えられないため。
+- 会員登録・ログイン・ログアウト（管理者を含む）は、Fortify のコントローラーを指すルートを `routes/web.php` に書く（D6・D35）。Fortify のルートの自動登録は、`FortifyServiceProvider` の `Fortify::ignoreRoutes()` で止める。応用のメール認証のルートも、同じように `routes/web.php` に足す。`/login` と `/admin/login` の POST には、ログインの回数制限（`throttle:login`）を付ける。Fortify のコントローラーが使うガードは、`FortifyServiceProvider` で、パスが `admin/*` なら `admin`、ほかは `web` にする（D6）。Fortify は `config/fortify.php` の `guard` に書いたガードしか使わない。また、コントローラーはルートのミドルウェアより先に作られるので、ミドルウェアではガードを切り替えられないため。
 - `stamp.store`・`correction-requests.store`・`admin.correction-requests.approve` には `->block()` を付ける。同じセッションからの送信を順番に処理し、ダブルクリックの2つの送信が、同時に確認を通らないようにするため（D17）。確認は、打刻なら `StampRequest` の確認、修正申請なら承認待ちの申請がないことの確認、承認なら申請が承認待ちであることの確認。ロックを使えるキャッシュドライバーが要る（初期値の `file` は使える）。
 - 月次一覧は `?month=2026-12`、日次一覧は `?date=2026-12-16` で表示する期間を受け取る。形式が正しくないときは、今月・今日を出す。名前は応用の公開 API（FN058）の `month`・`date` とそろえる。
 - 管理者の直接修正は、提供 Blade のフォームのとおり POST で受ける。
