@@ -144,6 +144,28 @@ class CorrectionRequestTest extends TestCase
         $this->assertDatabaseCount('correction_requests', 0);
     }
 
+    public function testShowsErrorWhenOnlyClockInIsEmpty(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['clock_in_at' => '']);
+
+        $response->assertSessionHasErrors(['clock_in_at' => '出勤時間が不適切な値です']);
+        $response->assertSessionDoesntHaveErrors('clock_out_at');
+    }
+
+    public function testShowsErrorWhenOnlyClockOutIsEmpty(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['clock_out_at' => '']);
+
+        $response->assertSessionHasErrors(['clock_out_at' => '退勤時間が不適切な値です']);
+        $response->assertSessionDoesntHaveErrors('clock_in_at');
+    }
+
     private function createAttendanceRecordWithBreak(User $user, string $workedOn = '2026-12-16'): AttendanceRecord
     {
         $attendanceRecord = AttendanceRecord::factory()->for($user)->create(['worked_on' => $workedOn]);
