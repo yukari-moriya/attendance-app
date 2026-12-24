@@ -45,7 +45,7 @@ Route::middleware('auth:web')->group(function () {
 });
 
 Route::get('/stamp_correction_request/list', [CorrectionRequestController::class, 'list'])
-    ->middleware('auth:web')
+    ->middleware('auth:admin,web')
     ->name('correction-requests.list');
 
 Route::middleware('auth:admin')->group(function () {
@@ -60,4 +60,11 @@ Route::middleware('auth:admin')->group(function () {
     Route::get('/admin/attendance/staff/{user}', [Admin\StaffAttendanceController::class, 'listMonthly'])
         ->whereNumber('user')
         ->name('admin.staff-attendance.list-monthly');
+    Route::get('/stamp_correction_request/approve/{correctionRequest}', [Admin\CorrectionApprovalController::class, 'show'])
+        ->whereNumber('correctionRequest')
+        ->name('admin.correction-requests.show');
+    Route::post('/stamp_correction_request/approve/{correctionRequest}', [Admin\CorrectionApprovalController::class, 'approve'])
+        ->whereNumber('correctionRequest')
+        ->block()
+        ->name('admin.correction-requests.approve');
 });

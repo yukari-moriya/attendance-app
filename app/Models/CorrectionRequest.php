@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,6 +61,27 @@ class CorrectionRequest extends Model
 
             return $correctionRequest;
         });
+    }
+
+    public function approve(): void
+    {
+        DB::transaction(function () {
+            $this->attendanceRecord->updateWithBreaks(
+                $this->only(['clock_in_at', 'clock_out_at', 'comment']),
+                $this->breaks
+                    ->map(fn (CorrectionRequestBreak $break) => $break->only(['started_at', 'ended_at']))
+                    ->all(),
+            );
+
+            $this->status = self::STATUS_APPROVED;
+            $this->save();
+        });
+    }
+
+    public function scopeOrderByRequestedAt(Builder $query): void
+    {
+        $query->orderBy('correction_requests.created_at')
+            ->orderBy('correction_requests.id');
     }
 
     public function toDetail(): array

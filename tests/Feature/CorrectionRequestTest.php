@@ -7,6 +7,7 @@ use App\Models\BreakTime;
 use App\Models\CorrectionRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -58,6 +59,26 @@ class CorrectionRequestTest extends TestCase
         $response->assertSessionHasErrors(['comment' => '備考を記入してください']);
     }
 
+    public function testCreatesCorrectionRequest(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $this->submitCorrectionRequest($user, $attendanceRecord, ['clock_in_at' => '10:00']);
+
+        $this->assertDatabaseHas('correction_requests', [
+            'attendance_record_id' => $attendanceRecord->id,
+            'status' => CorrectionRequest::STATUS_PENDING,
+        ]);
+        $this->actingAs(User::factory()->admin()->create(), 'admin');
+        $this->get('/stamp_correction_request/approve/'.CorrectionRequest::sole()->id)
+            ->assertSee('10:00')
+            ->assertSee('電車遅延のため');
+        $this->get('/stamp_correction_request/list')
+            ->assertSee($user->name)
+            ->assertSee('電車遅延のため');
+    }
+
     public function testShowsAllOwnPendingRequests(): void
     {
         $user = User::factory()->create();
@@ -77,6 +98,27 @@ class CorrectionRequestTest extends TestCase
         $this->assertStringNotContainsString('ほかのユーザーの申請', $pendingTab);
         $this->assertStringNotContainsString('電車遅延のため', $approvedTab);
         $this->assertStringNotContainsString('体調不良のため', $approvedTab);
+    }
+
+    public function testShowsAllApprovedRequests(): void
+    {
+        $user = User::factory()->create();
+        $this->submitCorrectionRequest($user, $this->createAttendanceRecordWithBreak($user, '2026-12-15'), ['comment' => '電車遅延のため']);
+        $this->submitCorrectionRequest($user, $this->createAttendanceRecordWithBreak($user, '2026-12-16'), ['comment' => '体調不良のため']);
+        $this->actingAs(User::factory()->admin()->create(), 'admin');
+        foreach (CorrectionRequest::all() as $correctionRequest) {
+            $this->post('/stamp_correction_request/approve/'.$correctionRequest->id);
+        }
+        // admin のログインが残っていると、申請一覧が管理者の画面になる
+        Auth::forgetGuards();
+
+        $response = $this->actingAs($user)->get('/stamp_correction_request/list');
+
+        [$pendingTab, $approvedTab] = $this->splitCorrectionRequestTabs($response->getContent());
+        $this->assertStringContainsString('電車遅延のため', $approvedTab);
+        $this->assertStringContainsString('体調不良のため', $approvedTab);
+        $this->assertStringNotContainsString('電車遅延のため', $pendingTab);
+        $this->assertStringNotContainsString('体調不良のため', $pendingTab);
     }
 
     public function testOpensAttendanceDetailFromRequestList(): void
