@@ -14,8 +14,6 @@ class StaffAttendanceController extends Controller
 
     public function listMonthly(Request $request, User $user): View
     {
-        abort_if($user->is_admin, 404);
-
         $month = $this->resolveMonth($request->query('month'));
 
         return view('admin.staff-attendance-list', [
