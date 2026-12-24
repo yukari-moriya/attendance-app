@@ -17,7 +17,7 @@ class AttendanceDetailTest extends TestCase
     {
         $attendanceRecord = $this->createAttendanceRecordWithBreak(User::factory()->create(['name' => '山田 太郎']));
 
-        $response = $this->actingAs(User::factory()->admin()->create())->get('/admin/attendance/'.$attendanceRecord->id);
+        $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/'.$attendanceRecord->id);
 
         $response->assertSee('山田 太郎');
         $response->assertSeeInOrder(['2026年', '12月16日']);
@@ -81,7 +81,7 @@ class AttendanceDetailTest extends TestCase
     {
         $url = '/admin/attendance/'.$attendanceRecord->id;
 
-        return $this->actingAs(User::factory()->admin()->create())->from($url)->post($url, array_merge([
+        return $this->actingAs(User::factory()->admin()->create(), 'admin')->from($url)->post($url, array_merge([
             'clock_in_at' => '09:00',
             'clock_out_at' => '18:00',
             'breaks' => [['started_at' => '12:00', 'ended_at' => '13:00']],
