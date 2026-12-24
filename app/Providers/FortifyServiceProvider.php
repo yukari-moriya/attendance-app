@@ -8,7 +8,9 @@ use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +27,11 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Fortify のコントローラーはルートのミドルウェアより先に作られるので、ガードは受け渡すときのパスで選ぶ（D6）
+        $this->app->bind(StatefulGuard::class, fn () => Auth::guard(
+            request()->is('admin/*') ? AuthServiceProvider::GUARD_ADMIN : AuthServiceProvider::GUARD_WEB
+        ));
+
         $this->app->bind(FortifyLoginRequest::class, LoginRequest::class);
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
         $this->app->singleton(LogoutResponseContract::class, LogoutResponse::class);
@@ -52,8 +59,8 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            // 通すのは、管理者のログイン画面なら管理者だけ、一般ユーザーのログイン画面なら一般ユーザーだけ（D6・B8）
-            if ($user->is_admin !== $request->is('admin/login')) {
+            // 管理者のログイン画面は管理者だけを通す（D22）。一般ユーザーのログイン画面は管理者も通す（D24）
+            if ($request->is('admin/login') && ! $user->is_admin) {
                 return null;
             }
 

@@ -6,6 +6,10 @@ use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvid
 
 class AuthServiceProvider extends ServiceProvider
 {
+    public const GUARD_WEB = 'web';
+
+    public const GUARD_ADMIN = 'admin';
+
     /**
      * The model to policy mappings for the application.
      *
