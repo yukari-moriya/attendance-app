@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AttendanceRecord;
+use App\Models\CorrectionRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -49,5 +51,27 @@ class AuthenticationGuardTest extends TestCase
         Auth::forgetGuards();
 
         $this->actingAs($admin, 'admin')->get('/login')->assertRedirect('/admin/attendance/list');
+    }
+
+    public function testShowsCorrectionRequestListOfLoggedInSide(): void
+    {
+        $admin = User::factory()->admin()->create();
+        CorrectionRequest::factory()
+            ->for(AttendanceRecord::factory()->for($admin))
+            ->create(['comment' => '管理者の申請']);
+        CorrectionRequest::factory()
+            ->for(AttendanceRecord::factory()->for(User::factory()))
+            ->create(['comment' => '一般ユーザーの申請']);
+
+        $this->actingAs($admin, 'web')->get('/stamp_correction_request/list')
+            ->assertSee('管理者の申請')
+            ->assertDontSee('一般ユーザーの申請');
+
+        // web のログインを残したままだと、admin だけでログインしている場合を確かめられない
+        Auth::forgetGuards();
+
+        $this->actingAs($admin, 'admin')->get('/stamp_correction_request/list')
+            ->assertSee('管理者の申請')
+            ->assertSee('一般ユーザーの申請');
     }
 }
