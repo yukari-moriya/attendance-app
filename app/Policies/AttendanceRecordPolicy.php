@@ -9,7 +9,7 @@ class AttendanceRecordPolicy
 {
     public function view(User $user, AttendanceRecord $attendanceRecord): bool
     {
-        return $user->is_admin || $attendanceRecord->user_id === $user->id;
+        return $attendanceRecord->user_id === $user->id;
     }
 
     public function requestCorrection(User $user, AttendanceRecord $attendanceRecord): bool
