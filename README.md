@@ -105,6 +105,9 @@ erDiagram
 | 一般ユーザー | user2@example.com | password | http://localhost/login |
 | 管理者 | user3@example.com | password | http://localhost/admin/login |
 
+管理者は、同じメールアドレスとパスワードで http://localhost/login からもログインできる。管理者の画面は http://localhost/admin/login から、打刻などの一般ユーザーの画面は http://localhost/login からログインして使う。
+
 ## 使うときの注意
 
 - 勤怠詳細（一般ユーザーの修正申請と、管理者の直接修正）で入力する時刻は、半角の `09:00` の形にする。`9:00` や `0900`、全角の数字はエラーになる。
+- 一般ユーザーの画面と管理者の画面には、同時にはログインできない。もう一方を使うときは、ログアウトしてからログインし直す。
