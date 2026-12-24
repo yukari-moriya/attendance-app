@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,6 +61,12 @@ class CorrectionRequest extends Model
 
             return $correctionRequest;
         });
+    }
+
+    public function scopeOrderByRequestedAt(Builder $query): void
+    {
+        $query->orderBy('correction_requests.created_at')
+            ->orderBy('correction_requests.id');
     }
 
     public function toDetail(): array

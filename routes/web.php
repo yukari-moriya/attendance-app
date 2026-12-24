@@ -45,7 +45,7 @@ Route::middleware('auth:web')->group(function () {
 });
 
 Route::get('/stamp_correction_request/list', [CorrectionRequestController::class, 'list'])
-    ->middleware('auth:web')
+    ->middleware('auth:admin,web')
     ->name('correction-requests.list');
 
 Route::middleware('auth:admin')->group(function () {
