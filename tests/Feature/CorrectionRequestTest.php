@@ -168,6 +168,27 @@ class CorrectionRequestTest extends TestCase
         $response->assertSessionDoesntHaveErrors('new_clock_in');
     }
 
+    public function testKeepsInputAfterError(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $this->submitCorrectionRequest($user, $attendanceRecord, [
+            'new_clock_in' => '10:00',
+            'new_break_in' => ['12:00', ''],
+            'new_break_out' => ['13:00', ''],
+            'comment' => '',
+        ]);
+        $response = $this->get('/attendance/detail/'.$attendanceRecord->id);
+
+        $response->assertSeeInOrder([
+            'name="new_clock_in"', 'value="10:00"',
+            'name="new_break_in[0]"', 'value="12:00"',
+            'name="new_break_in[1]"', 'value=""',
+        ], false);
+        $response->assertDontSee('name="new_break_in[2]"', false);
+    }
+
     private function createAttendanceRecordWithBreak(User $user, string $workedOn = '2026-12-16'): AttendanceRecord
     {
         $attendanceRecord = AttendanceRecord::factory()->for($user)->create(['worked_on' => $workedOn]);

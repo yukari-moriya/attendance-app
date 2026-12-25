@@ -71,6 +71,26 @@ class AttendanceDetailTest extends TestCase
         $response->assertSessionHasErrors(['comment' => '備考を記入してください']);
     }
 
+    public function testKeepsInputAfterError(): void
+    {
+        $attendanceRecord = $this->createAttendanceRecordWithBreak(User::factory()->create());
+
+        $this->submitAttendanceDetail($attendanceRecord, [
+            'new_clock_in' => '10:00',
+            'new_break_in' => ['12:00', ''],
+            'new_break_out' => ['13:00', ''],
+            'comment' => '',
+        ]);
+        $response = $this->get('/admin/attendance/'.$attendanceRecord->id);
+
+        $response->assertSeeInOrder([
+            'name="new_clock_in"', 'value="10:00"',
+            'name="new_break_in[0]"', 'value="12:00"',
+            'name="new_break_in[1]"', 'value=""',
+        ], false);
+        $response->assertDontSee('name="new_break_in[2]"', false);
+    }
+
     private function createAttendanceRecordWithBreak(User $user): AttendanceRecord
     {
         $attendanceRecord = AttendanceRecord::factory()->for($user)->create(['worked_on' => '2026-12-16']);
