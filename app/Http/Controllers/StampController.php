@@ -11,11 +11,8 @@ class StampController extends Controller
 {
     public function show(Request $request): View
     {
-        $user = $request->user();
-
-        return view('user.stamp', [
-            'attendanceStatus' => $user->attendanceStatus(),
-            'attendanceStatusLabel' => $user->attendanceStatusLabel(),
+        return view('user.attendance-register', [
+            'user' => $request->user(),
             'formattedDate' => now()->isoFormat('YYYY年M月D日(ddd)'),
             'formattedTime' => now()->format('H:i'),
         ]);

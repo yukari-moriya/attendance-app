@@ -98,14 +98,12 @@ class User extends Authenticatable
         return self::ATTENDANCE_STATUS_WORKING;
     }
 
-    public function attendanceStatusLabel(): string
+    /**
+     * 提供 Blade が読む名前（D15）
+     */
+    public function getAttendanceStatusAttribute(): string
     {
         return self::ATTENDANCE_STATUS_LABELS[$this->attendanceStatus()];
-    }
-
-    public function hasClockedOutToday(): bool
-    {
-        return $this->attendanceStatus() === self::ATTENDANCE_STATUS_CLOCKED_OUT;
     }
 
     public function monthlyAttendanceRows(CarbonImmutable $month): Collection

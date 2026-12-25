@@ -13,9 +13,9 @@ class StampRequest extends FormRequest
 
     public const ACTION_CLOCK_OUT = 'clock_out';
 
-    public const ACTION_START_BREAK = 'start_break';
+    public const ACTION_START_BREAK = 'break_in';
 
-    public const ACTION_END_BREAK = 'end_break';
+    public const ACTION_END_BREAK = 'break_out';
 
     private const ACTIONS_BY_ATTENDANCE_STATUS = [
         User::ATTENDANCE_STATUS_OFF_DUTY => [self::ACTION_CLOCK_IN],

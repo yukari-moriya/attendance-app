@@ -17,7 +17,7 @@ class StampRejectionTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->assertStampsRejected($user, ['clock_out', 'start_break', 'end_break']);
+        $this->assertStampsRejected($user, ['clock_out', 'break_in', 'break_out']);
     }
 
     public function testRejectsStampsWhenWorking(): void
@@ -25,7 +25,7 @@ class StampRejectionTest extends TestCase
         $user = User::factory()->create();
         AttendanceRecord::factory()->for($user)->create(['clock_out_at' => null]);
 
-        $this->assertStampsRejected($user, ['clock_in', 'end_break']);
+        $this->assertStampsRejected($user, ['clock_in', 'break_out']);
     }
 
     public function testRejectsStampsWhenOnBreak(): void
@@ -34,7 +34,7 @@ class StampRejectionTest extends TestCase
         $attendanceRecord = AttendanceRecord::factory()->for($user)->create(['clock_out_at' => null]);
         BreakTime::factory()->for($attendanceRecord)->create(['ended_at' => null]);
 
-        $this->assertStampsRejected($user, ['clock_in', 'clock_out', 'start_break']);
+        $this->assertStampsRejected($user, ['clock_in', 'clock_out', 'break_in']);
     }
 
     public function testRejectsStampsWhenClockedOut(): void
@@ -42,7 +42,7 @@ class StampRejectionTest extends TestCase
         $user = User::factory()->create();
         AttendanceRecord::factory()->for($user)->create();
 
-        $this->assertStampsRejected($user, ['clock_in', 'clock_out', 'start_break', 'end_break']);
+        $this->assertStampsRejected($user, ['clock_in', 'clock_out', 'break_in', 'break_out']);
     }
 
     /**

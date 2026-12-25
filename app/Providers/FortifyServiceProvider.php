@@ -52,7 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         Fortify::loginView(function (Request $request) {
-            return view($request->is('admin/login') ? 'admin.login' : 'user.login');
+            return view($request->is('admin/login') ? 'admin.admin-login' : 'user.user-login');
         });
 
         Fortify::authenticateUsing(function (Request $request) {
