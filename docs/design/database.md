@@ -12,7 +12,7 @@ erDiagram
         varchar(255) email UK
         timestamp email_verified_at
         varchar(255) password
-        tinyint(1) is_admin
+        tinyint(1) admin_status
         varchar(100) remember_token
         timestamp created_at
         timestamp updated_at
@@ -69,7 +69,7 @@ erDiagram
 
 提出時に、アプリのテーブルがこの定義と一致しているか確認する。
 
-**users**（Laravel 標準のマイグレーションに `is_admin` を足す）
+**users**（Laravel 標準のマイグレーションに `admin_status` を足す）
 
 | カラム | 型 | PK | NOT NULL | FK | 補足 |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ erDiagram
 | email | varchar(255) | | ○ | | UNIQUE |
 | email_verified_at | timestamp | | | | NULL 許可 |
 | password | varchar(255) | | ○ | | |
-| is_admin | tinyint(1) | | ○ | | 管理者なら 1。初期値 0（`boolean('is_admin')->default(false)`）。仕様での名前は `admin_status`（D7・D15） |
+| admin_status | tinyint(1) | | ○ | | 管理者なら 1。初期値 0（`boolean('admin_status')->default(false)`）。名前は仕様のとおり（D7・D15） |
 | remember_token | varchar(100) | | | | `$table->rememberToken()` |
 | created_at / updated_at | timestamp | | | | `$table->timestamps()` |
 
@@ -129,7 +129,7 @@ erDiagram
 
 - Laravel 標準のテーブル（`password_reset_tokens`、`failed_jobs`、`personal_access_tokens`）はそのまま残す。`personal_access_tokens` は応用の公開 API（Sanctum）で使う。テーブルは全部で 8 個。
 - 基本要件のあいだは、ER 図とテーブル仕様書には、アプリの5つのテーブルだけを書き、Laravel 標準の3つは書かない。`personal_access_tokens` を載せるかは、応用のあとに決める。
-- `users` には、標準のマイグレーションに `is_admin` を足す。まだ動いている DB がない新しいプロジェクトなので、変更用のマイグレーションは別に作らない。
+- `users` には、標準のマイグレーションに `admin_status` を足す。まだ動いている DB がない新しいプロジェクトなので、変更用のマイグレーションは別に作らない。
 - マイグレーションは `sail artisan make:migration` で作る。外部キーの参照先を先に作るため、`attendance_records` → `breaks` → `correction_requests` → `correction_request_breaks` の順に実行されるようにする。
 
 ## CRUD 表
@@ -171,25 +171,26 @@ erDiagram
 
 | モデル | `$fillable` | リレーション・メソッド |
 |---|---|---|
-| `User` | `name`, `email`, `password` | `attendanceRecords()`: `hasMany(AttendanceRecord::class)`<br>`todayAttendanceRecord()`: `hasOne(AttendanceRecord::class)`。当日の勤怠<br>`correctionRequests()`: `hasManyThrough(CorrectionRequest::class, AttendanceRecord::class)`<br>`attendanceStatus(): string`、`attendanceStatusLabel(): string`: 打刻ステータスと、画面に出す文言（[rules.md](rules.md)）<br>`hasClockedOutToday(): bool`: 今日退勤したか。退勤後のヘッダーの出し分けに使う（[screens.md](screens.md)）<br>`clockIn(): AttendanceRecord`: 当日の勤怠を作る |
+| `User` | `name`, `email`, `password` | `attendanceRecords()`: `hasMany(AttendanceRecord::class)`<br>`todayAttendanceRecord()`: `hasOne(AttendanceRecord::class)`。当日の勤怠<br>`correctionRequests()`: `hasManyThrough(CorrectionRequest::class, AttendanceRecord::class)`<br>`attendanceStatus(): string`: 打刻ステータス（[rules.md](rules.md)）<br>`clockIn(): AttendanceRecord`: 当日の勤怠を作る |
 | `AttendanceRecord` | `user_id`, `worked_on`, `clock_in_at`, `clock_out_at`, `comment` | `user()`: `belongsTo(User::class)`<br>`breaks()`: `hasMany(BreakTime::class)`。開始時刻の順<br>`correctionRequests()`: `hasMany(CorrectionRequest::class)`<br>`pendingCorrectionRequest()`: `hasOne(CorrectionRequest::class)`。承認待ちの申請<br>`clockOut(): void`、`startBreak(): BreakTime`、`endBreak(): void`: 打刻（[rules.md](rules.md)）<br>`totalBreakMinutes(): int`、`totalWorkMinutes(): ?int`: 時間の計算（[rules.md](rules.md)）<br>`updateWithBreaks(array $attributes, array $breaks): void`: `DB::transaction()` の中で自分を `update()` し、休憩を置き換える。直接修正と承認で使う |
 | `BreakTime` | `attendance_record_id`, `started_at`, `ended_at` | `attendanceRecord()`: `belongsTo(AttendanceRecord::class)` |
-| `CorrectionRequest` | `attendance_record_id`, `clock_in_at`, `clock_out_at`, `comment` | `attendanceRecord()`: `belongsTo(AttendanceRecord::class)`<br>`breaks()`: `hasMany(CorrectionRequestBreak::class)`。開始時刻の順<br>`createWithBreaks(AttendanceRecord $attendanceRecord, array $attributes, array $breaks): CorrectionRequest`（static）: `DB::transaction()` の中で申請と休憩を作る<br>`approve(): void`: `DB::transaction()` の中で、勤怠を申請の内容に置き換え（`updateWithBreaks()`）、`status` を `approved` にする<br>`isPending(): bool`、`statusLabel(): string`: 状態と、画面に出す文言 |
+| `CorrectionRequest` | `attendance_record_id`, `clock_in_at`, `clock_out_at`, `comment` | `attendanceRecord()`: `belongsTo(AttendanceRecord::class)`<br>`breaks()`: `hasMany(CorrectionRequestBreak::class)`。開始時刻の順<br>`createWithBreaks(AttendanceRecord $attendanceRecord, array $attributes, array $breaks): CorrectionRequest`（static）: `DB::transaction()` の中で申請と休憩を作る<br>`approve(): void`: `DB::transaction()` の中で、勤怠を申請の内容に置き換え（`updateWithBreaks()`）、`status` を `approved` にする<br>`isPending(): bool`: 承認待ちか |
 | `CorrectionRequestBreak` | `correction_request_id`, `started_at`, `ended_at` | `correctionRequest()`: `belongsTo(CorrectionRequest::class)` |
 
-- `User` の `is_admin` は `$fillable` に入れない。会員登録のリクエストで管理者にされないようにするため。シーダーとファクトリーでは直接入れる。
-- `User` は `is_admin` を `boolean` に、`AttendanceRecord` は `worked_on` を `date` にキャストする。
+- `User` の `admin_status` は `$fillable` に入れない。会員登録のリクエストで管理者にされないようにするため。シーダーとファクトリーでは直接入れる。
+- `User` は `admin_status` を `boolean` に、`AttendanceRecord` は `worked_on` を `date` にキャストする。
 - `BreakTime` は `$table = 'breaks'` を指定する（D3）。
 - `CorrectionRequest` は定数 `STATUS_PENDING`（`pending`）、`STATUS_APPROVED`（`approved`）、`STATUS_LABELS`（承認待ち・承認済み）を持つ。`status` は `$fillable` に入れず、`$attributes` で初期値を `pending` にし、`approve()` だけで変える。
 - 打刻ステータスの定数は、[rules.md](rules.md) の「打刻ステータス」で決める。
-- 月次一覧と勤怠詳細を表示用に組み立てるメソッド（D10）は、[screens.md](screens.md) の「Blade に渡す変数」で決める。
+- 提供 Blade が読む名前のアクセサは、「提供 Blade の名前との対応」で決める。
+- 月次一覧と勤怠詳細などを表示用に組み立てるメソッド（D10）は、[screens.md](screens.md) の「Blade に渡す変数」で決める。
 - `preventLazyLoading()`（D13）を有効にするため、リレーションは使う前に `with()` で読み込む。
 
 ## シーディング
 
 | シーダー | 内容 |
 |---|---|
-| `UserSeeder` | 開発プロセスのとおり3件作る。どれもメール認証済み（`email_verified_at` に今の日時）、password は `password`<br>・user1（一般）: 山田 太郎 / `user1@example.com`<br>・user2（一般）: 佐藤 花子 / `user2@example.com`<br>・user3（管理者）: 鈴木 一郎 / `user3@example.com` / `is_admin` = true |
+| `UserSeeder` | 開発プロセスのとおり3件作る。どれもメール認証済み（`email_verified_at` に今の日時）、password は `password`<br>・user1（一般）: 山田 太郎 / `user1@example.com`<br>・user2（一般）: 佐藤 花子 / `user2@example.com`<br>・user3（管理者）: 鈴木 一郎 / `user3@example.com` / `admin_status` = true |
 | `AttendanceRecordSeeder` | 全ユーザー（管理者を含む）に、前々月の1日から昨日までの平日の勤怠と休憩を作る。今日の分は作らない（打刻画面が「勤務外」から始まるようにする） |
 | `DatabaseSeeder` | `UserSeeder` → `AttendanceRecordSeeder` の順に呼ぶ。`sail artisan db:seed` でまとめて投入できること |
 
@@ -205,22 +206,33 @@ erDiagram
 
 - 応用に着手するときに、user1 の勤怠を開発プロセスの「user1 の意図的データ」に置き換える（D2。確認事項 C3）。
 - 修正申請はシーダーで作らない（画面から作って確かめる）。
-- テストで使うため、`AttendanceRecordFactory`、`BreakTimeFactory`、`CorrectionRequestFactory`、`CorrectionRequestBreakFactory` を作る。値は、9:00 出勤・18:00 退勤・12:00〜13:00 休憩の決まった値にする（テストで期待値を書きやすくするため）。`UserFactory` には `is_admin` = false を足し、管理者を作る `admin()` の状態を足す。
+- テストで使うため、`AttendanceRecordFactory`、`BreakTimeFactory`、`CorrectionRequestFactory`、`CorrectionRequestBreakFactory` を作る。値は、9:00 出勤・18:00 退勤・12:00〜13:00 休憩の決まった値にする（テストで期待値を書きやすくするため）。`UserFactory` には `admin_status` = false を足し、管理者を作る `admin()` の状態を足す。
 
-## 新旧の名前の対応
+## 提供 Blade の名前との対応
 
-仕様と提供 Blade が使っている名前を、規約に合わせて次のように変える（D15）。画面に渡す変数の対応は、[screens.md](screens.md) に書く。
+DB のカラムとモデルの名前は、コーディング規約に合わせる（D15）。提供 Blade は変更できない（D14）ので、提供 Blade が使う名前には、次のところで変換する。`admin_status` は、仕様と提供 Blade の名前をそのままカラム名にする。変数とフォームの名前は、[screens.md](screens.md) に書く。
 
-| 仕様・提供 Blade の名前 | 新しい名前 | 場所 |
+**モデルのアクセサ**（提供 Blade がモデルのまま読む画面で使う）
+
+| モデル | 提供 Blade の名前 | 返すもの | 使う画面 |
+|---|---|---|---|
+| `User` | `attendance_status` | 打刻ステータスの文言（「勤務外」など） | PG03 |
+| `AttendanceRecord` | `date` | `worked_on` | PG12 |
+| | `clock_in`・`clock_out` | `clock_in_at`・`clock_out_at` | PG08 |
+| `CorrectionRequest` | `approval_status` | `status` の文言（「承認待ち」「承認済み」） | PG12・PG13 |
+| | `application_date` | `created_at`（D8） | PG12 |
+| | `new_date` | 勤怠の `worked_on`（D8） | PG13 |
+| | `new_clock_in`・`new_clock_out` | `clock_in_at`・`clock_out_at`（`09:00` の形） | PG13 |
+| | `proposalBreaks` | `breaks` | PG13 |
+| | `user` | 勤怠のユーザー | PG12 |
+| | `AttendanceRecord` | `attendanceRecord`。大文字と小文字の違いで、先に読んだリレーションが使われず、もう一度読みに行くのを防ぐ（D13） | PG12 |
+| `CorrectionRequestBreak` | `break_in`・`break_out` | `started_at`・`ended_at` | PG13 |
+
+**配列のキー**（`toListRow()`・`toDetail()`。[screens.md](screens.md) の「Blade に渡す変数」）
+
+| 提供 Blade の名前 | カラム | 使う画面 |
 |---|---|---|
-| `admin_status` | `is_admin` | users のカラム |
-| `date` | `worked_on` | attendance_records のカラム |
-| `clock_in` / `clock_out` | `clock_in_at` / `clock_out_at` | attendance_records のカラム |
-| `break_in` / `break_out` | `started_at` / `ended_at` | breaks のカラム |
-| application、attendance correct request | correction request（`correction_requests`、`CorrectionRequest`） | 修正申請のテーブルとモデル |
-| `new_clock_in` / `new_clock_out` | `clock_in_at` / `clock_out_at` | correction_requests のカラム |
-| `proposalBreaks` | `breaks()`（`correction_request_breaks`、`CorrectionRequestBreak`） | 修正申請の休憩のリレーション・テーブル・モデル |
-| `new_date` | なし（`attendanceRecord->worked_on` を使う） | D8 |
-| `application_date` | なし（`created_at` を使う） | D8 |
-| `approval_status` | `status`（画面の文言は `statusLabel()`） | correction_requests のカラム |
-| `AttendanceRecord`（リレーション） | `attendanceRecord()` | CorrectionRequest のリレーション |
+| `clock_in`・`clock_out` | `clock_in_at`・`clock_out_at` | PG04・PG05・PG09・PG11 |
+| `break_in`・`break_out` | `started_at`・`ended_at` | PG05・PG09 |
+| `date` | `worked_on` | PG04・PG05・PG06・PG09・PG11 |
+| `approval_status`・`application_date` | `status`・`created_at` | PG06 |
