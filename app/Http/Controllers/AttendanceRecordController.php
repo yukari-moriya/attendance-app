@@ -13,13 +13,13 @@ class AttendanceRecordController extends Controller
 
     public function listMonthly(Request $request): View
     {
-        $month = $this->resolveMonth($request->query('month'));
+        $month = $this->resolveMonth($request->query('date'));
 
-        return view('user.attendance-list', [
-            'month' => $month,
+        return view('user.user-attendance-list', [
+            'date' => $month,
             'previousMonth' => $month->subMonth()->format('Y-m'),
             'nextMonth' => $month->addMonth()->format('Y-m'),
-            'attendanceRows' => $request->user()->monthlyAttendanceRows($month),
+            'formattedAttendanceRecords' => $request->user()->monthlyAttendanceRows($month),
         ]);
     }
 

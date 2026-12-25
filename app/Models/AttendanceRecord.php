@@ -119,12 +119,28 @@ class AttendanceRecord extends Model
         });
     }
 
+    /**
+     * 提供 Blade が読む名前（D15）
+     */
+    public function getClockInAttribute(): string
+    {
+        return $this->clock_in_at;
+    }
+
+    /**
+     * 提供 Blade が読む名前（D15）
+     */
+    public function getClockOutAttribute(): ?string
+    {
+        return $this->clock_out_at;
+    }
+
     public function toListRow(): array
     {
         return [
             'id' => $this->id,
-            'clock_in_at' => self::toShortTime($this->clock_in_at),
-            'clock_out_at' => self::toShortTime($this->clock_out_at),
+            'clock_in' => self::toShortTime($this->clock_in_at),
+            'clock_out' => self::toShortTime($this->clock_out_at),
             'total_break_time' => $this->total_break_time,
             'total_time' => $this->total_time,
         ];

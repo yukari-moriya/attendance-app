@@ -117,7 +117,7 @@ class User extends Authenticatable
         return collect(range(1, $month->daysInMonth))->map(function (int $day) use ($month, $attendanceRecords) {
             $date = $month->day($day);
             $attendanceRow = $attendanceRecords->get($date->toDateString())?->toListRow()
-                ?? array_fill_keys(['id', 'clock_in_at', 'clock_out_at', 'total_break_time', 'total_time'], null);
+                ?? array_fill_keys(['id', 'clock_in', 'clock_out', 'total_break_time', 'total_time'], null);
 
             return ['date' => $date->isoFormat('MM/DD(ddd)')] + $attendanceRow;
         });

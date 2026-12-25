@@ -14,14 +14,14 @@ class StaffAttendanceController extends Controller
 
     public function listMonthly(Request $request, User $user): View
     {
-        $month = $this->resolveMonth($request->query('month'));
+        $month = $this->resolveMonth($request->query('date'));
 
         return view('admin.staff-attendance-list', [
             'user' => $user,
-            'month' => $month,
+            'date' => $month,
             'previousMonth' => $month->subMonth()->format('Y-m'),
             'nextMonth' => $month->addMonth()->format('Y-m'),
-            'attendanceRows' => $user->monthlyAttendanceRows($month),
+            'formattedAttendanceRecords' => $user->monthlyAttendanceRows($month),
         ]);
     }
 }

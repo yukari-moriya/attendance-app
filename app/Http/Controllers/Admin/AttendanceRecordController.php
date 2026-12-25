@@ -18,7 +18,7 @@ class AttendanceRecordController extends Controller
     {
         $date = $this->resolveDate($request->query('date'));
 
-        return view('admin.attendance-list', [
+        return view('admin.admin-attendance-list', [
             'date' => $date,
             'previousDay' => $date->subDay()->format('Y-m-d'),
             'nextDay' => $date->addDay()->format('Y-m-d'),
