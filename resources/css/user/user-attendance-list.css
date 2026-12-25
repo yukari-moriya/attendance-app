@@ -36,20 +36,20 @@
     padding: 10px;
 }
 
-.previous-day,
-.next-day,
-.current-day {
+.previous-month,
+.next-month,
+.current-month {
     display: inline-block;
 }
 
-.previous-day,
-.next-day {
+.previous-month,
+.next-month {
     color: #737373;
     font-weight: 700;
     text-decoration: none;
 }
 
-.previous-day::before {
+.previous-month::before {
     background: url('/images/arrow.png') no-repeat center;
     background-size: contain;
     content: '';
@@ -59,7 +59,7 @@
     width: 20px;
 }
 
-.current-day::before {
+.current-month::before {
     background: url('/images/calender.png') no-repeat center;
     background-size: contain;
     content: '';
@@ -70,7 +70,11 @@
     width: 20px;
 }
 
-.next-day::after {
+.next-month-placeholder {
+    margin-left: 50px;
+}
+
+.next-month::after {
     background: url('/images/arrow.png') no-repeat center;
     background-size: contain;
     content: '';
@@ -81,7 +85,7 @@
     width: 20px;
 }
 
-.current-day {
+.current-month {
     font-weight: bold;
     line-height: 40px;
 }

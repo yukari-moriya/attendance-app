@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
 @section('css')
-@vite('resources/css/user/correction-request-list.css')
+@vite('resources/css/user/user-application-list.css')
 @endsection
 
 @section('content')
-<div class="correction-request-list__content">
+<div class="application-list__content">
     <div class="content__header">
         <h1 class="content__header--item">申請一覧</h1>
     </div>
-    <div class="correction-request__tab">
-        <input class="correction-request__tab--input correction-request__tab--input--pending" id="pending-tab" type="radio" name="tab_item" checked>
-        <label class="correction-request__tab--label" for="pending-tab">承認待ち</label>
-        <input class="correction-request__tab--input correction-request__tab--input--approved" id="approved-tab" type="radio" name="tab_item">
-        <label class="correction-request__tab--label" for="approved-tab">承認済み</label>
-        <div class="tab__content tab__content--pending">
+    <div class="application__tab">
+        <input class="application__tab--input" id="tab1" type="radio" name="tab_item" checked>
+        <label class="application__tab--label" for="tab1">承認待ち</label>
+        <input class="application__tab--input" id="tab2" type="radio" name="tab_item">
+        <label class="application__tab--label" for="tab2">承認済み</label>
+        <div class="tab__content" id="content1">
             <table class="table">
                 <tr class="table__row">
                     <th class="table__header">
@@ -36,33 +36,33 @@
                         <p class="table__header--item">詳細</p>
                     </th>
                 </tr>
-                @foreach ($correctionRequests as $correctionRequest)
-                @if ($correctionRequest->status === \App\Models\CorrectionRequest::STATUS_PENDING)
+                @foreach ($formattedApplications as $application)
+                @if ($application['approval_status'] === '承認待ち')
                 <tr class="table__row">
                     <td class="table__description">
-                        <p class="table__description--item">{{ $correctionRequest->statusLabel() }}</p>
+                        <p class="table__description--item">{{ $application['approval_status'] }}</p>
                     </td>
                     <td class="table__description">
                         <p class="table__description--item">{{ $user->name }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ \Carbon\Carbon::parse($correctionRequest->attendanceRecord->worked_on)->format('Y/m/d') }}</p>
+                        <p class="table__description--item">{{ $application['date'] }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ $correctionRequest->comment ?? 'なし' }}</p>
+                        <p class="table__description--item">{{ $application['comment'] ?? 'なし' }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ \Carbon\Carbon::parse($correctionRequest->created_at)->format('Y/m/d') }}</p>
+                        <p class="table__description--item">{{ $application['application_date'] }}</p>
                     </td>
                     <td class="table__description">
-                        <a class="table__item--detail-link" href="{{ url('/attendance/detail/' . $correctionRequest['attendance_record_id']) }}">詳細</a>
+                        <a class="table__item--detail-link" href="{{ url('/application/' . $application['id']) }}">詳細</a>
                     </td>
                 </tr>
                 @endif
                 @endforeach
             </table>
         </div>
-        <div class="tab__content tab__content--approved">
+        <div class="tab__content" id="content2">
             <table class="table">
                 <tr class="table__row">
                     <th class="table__header">
@@ -84,26 +84,26 @@
                         <p class="table__header--item">詳細</p>
                     </th>
                 </tr>
-                @foreach ($correctionRequests as $correctionRequest)
-                @if ($correctionRequest->status === \App\Models\CorrectionRequest::STATUS_APPROVED)
+                @foreach ($formattedApplications as $application)
+                @if ($application['approval_status'] === '承認済み')
                 <tr class="table__row">
                     <td class="table__description">
-                        <p class="table__description--item">{{ $correctionRequest->statusLabel() }}</p>
+                        <p class="table__description--item">{{ $application['approval_status'] }}</p>
                     </td>
                     <td class="table__description">
                         <p class="table__description--item">{{ $user->name }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ \Carbon\Carbon::parse($correctionRequest->attendanceRecord->worked_on)->format('Y/m/d') }}</p>
+                        <p class="table__description--item">{{ $application['date'] }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ $correctionRequest->comment ?? 'なし' }}</p>
+                        <p class="table__description--item">{{ $application['comment'] ?? 'なし' }}</p>
                     </td>
                     <td class="table__description">
-                        <p class="table__description--item">{{ \Carbon\Carbon::parse($correctionRequest->created_at)->format('Y/m/d') }}</p>
+                        <p class="table__description--item">{{ $application['application_date'] }}</p>
                     </td>
                     <td class="table__description">
-                        <a class="table__item--detail-link" href="{{ url('/attendance/detail/' . $correctionRequest['attendance_record_id']) }}">詳細</a>
+                        <a class="table__item--detail-link" href="{{ url('/application/' . $application['id']) }}">詳細</a>
                     </td>
                 </tr>
                 @endif
