@@ -151,11 +151,11 @@ class AttendanceRecord extends Model
         return [
             'year' => $this->worked_on->format('Y年'),
             'date' => $this->worked_on->format('n月j日'),
-            'clock_in_at' => self::toShortTime($this->clock_in_at),
-            'clock_out_at' => self::toShortTime($this->clock_out_at),
+            'clock_in' => self::toShortTime($this->clock_in_at),
+            'clock_out' => self::toShortTime($this->clock_out_at),
             'breaks' => $this->breaks->map(fn (BreakTime $break) => [
-                'started_at' => self::toShortTime($break->started_at),
-                'ended_at' => self::toShortTime($break->ended_at),
+                'break_in' => self::toShortTime($break->started_at),
+                'break_out' => self::toShortTime($break->ended_at),
             ])->all(),
             'comment' => $this->comment,
         ];

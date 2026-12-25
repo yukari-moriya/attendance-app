@@ -36,12 +36,10 @@ class CorrectionRequestController extends Controller
     public function store(AttendanceDetailRequest $request, AttendanceRecord $attendanceRecord): RedirectResponse
     {
         if ($attendanceRecord->pendingCorrectionRequest()->doesntExist()) {
-            $validated = $request->safe();
-
             CorrectionRequest::createWithBreaks(
                 $attendanceRecord,
-                $validated->except('breaks'),
-                $validated->input('breaks', []),
+                $request->attendanceAttributes(),
+                $request->breakRows(),
             );
         }
 

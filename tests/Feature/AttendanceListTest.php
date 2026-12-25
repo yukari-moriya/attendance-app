@@ -73,13 +73,13 @@ class AttendanceListTest extends TestCase
     {
         $user = User::factory()->create();
         $attendanceRecord = $this->createAttendanceRecord($user, '2026-12-16');
-        $detailUrl = '/attendance/detail/'.$attendanceRecord->id;
+        $detailUrl = '/attendance/'.$attendanceRecord->id;
 
         $response = $this->actingAs($user)->get('/attendance/list');
 
-        $response->assertSee($detailUrl, false);
+        $response->assertSee($detailUrl.'"', false);
 
-        $response = $this->get($detailUrl);
+        $response = $this->followingRedirects()->get($detailUrl);
 
         $response->assertSee('12月16日');
     }

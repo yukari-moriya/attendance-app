@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\AttendanceDetailRedirectController;
 use App\Http\Controllers\AttendanceRecordController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\HomeController;
@@ -51,7 +52,15 @@ Route::middleware('auth:web')->group(function () {
         ->middleware('can:requestCorrection,attendanceRecord')
         ->block()
         ->name('correction-requests.store');
+    Route::get('/application/{correctionRequest}', [AttendanceDetailRedirectController::class, 'redirectFromCorrectionRequest'])
+        ->whereNumber('correctionRequest')
+        ->name('correction-requests.redirect');
 });
+
+Route::match(['get', 'post'], '/attendance/{attendanceRecord}', [AttendanceDetailRedirectController::class, 'redirectToDetail'])
+    ->whereNumber('attendanceRecord')
+    ->middleware('auth:admin,web')
+    ->name('attendance-records.redirect');
 
 Route::get('/stamp_correction_request/list', [CorrectionRequestController::class, 'list'])
     ->middleware('auth:admin,web')

@@ -83,13 +83,13 @@ class StaffTest extends TestCase
     {
         $user = User::factory()->create(['name' => '山田 太郎']);
         $attendanceRecord = $this->createAttendanceRecord($user, '2026-12-16');
-        $detailUrl = '/admin/attendance/'.$attendanceRecord->id;
+        $detailUrl = '/attendance/'.$attendanceRecord->id;
 
         $response = $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/admin/attendance/staff/'.$user->id);
 
-        $response->assertSee($detailUrl, false);
+        $response->assertSee($detailUrl.'"', false);
 
-        $response = $this->get($detailUrl);
+        $response = $this->followingRedirects()->get($detailUrl);
 
         $response->assertSee('山田 太郎');
         $response->assertSee('12月16日');

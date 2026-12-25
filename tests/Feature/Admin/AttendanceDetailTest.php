@@ -22,10 +22,10 @@ class AttendanceDetailTest extends TestCase
         $response->assertSee('山田 太郎');
         $response->assertSeeInOrder(['2026年', '12月16日']);
         $response->assertSeeInOrder([
-            'name="clock_in_at"', 'value="09:00"',
-            'name="clock_out_at"', 'value="18:00"',
-            'name="breaks[0][started_at]"', 'value="12:00"',
-            'name="breaks[0][ended_at]"', 'value="13:00"',
+            'name="new_clock_in"', 'value="09:00"',
+            'name="new_clock_out"', 'value="18:00"',
+            'name="new_break_in[0]"', 'value="12:00"',
+            'name="new_break_out[0]"', 'value="13:00"',
         ], false);
     }
 
@@ -33,9 +33,9 @@ class AttendanceDetailTest extends TestCase
     {
         $attendanceRecord = $this->createAttendanceRecordWithBreak(User::factory()->create());
 
-        $response = $this->submitAttendanceDetail($attendanceRecord, ['clock_in_at' => '19:00']);
+        $response = $this->submitAttendanceDetail($attendanceRecord, ['new_clock_in' => '19:00']);
 
-        $response->assertSessionHasErrors(['clock_out_at' => '出勤時間もしくは退勤時間が不適切な値です']);
+        $response->assertSessionHasErrors(['new_clock_out' => '出勤時間もしくは退勤時間が不適切な値です']);
     }
 
     public function testShowsErrorWhenBreakStartIsAfterClockOut(): void
@@ -43,10 +43,11 @@ class AttendanceDetailTest extends TestCase
         $attendanceRecord = $this->createAttendanceRecordWithBreak(User::factory()->create());
 
         $response = $this->submitAttendanceDetail($attendanceRecord, [
-            'breaks' => [['started_at' => '19:00', 'ended_at' => '19:30']],
+            'new_break_in' => ['19:00'],
+            'new_break_out' => ['19:30'],
         ]);
 
-        $response->assertSessionHasErrors(['breaks.0.started_at' => '休憩時間が不適切な値です']);
+        $response->assertSessionHasErrors(['new_break_in.0' => '休憩時間が不適切な値です']);
     }
 
     public function testShowsErrorWhenBreakEndIsAfterClockOut(): void
@@ -54,10 +55,11 @@ class AttendanceDetailTest extends TestCase
         $attendanceRecord = $this->createAttendanceRecordWithBreak(User::factory()->create());
 
         $response = $this->submitAttendanceDetail($attendanceRecord, [
-            'breaks' => [['started_at' => '17:00', 'ended_at' => '19:00']],
+            'new_break_in' => ['17:00'],
+            'new_break_out' => ['19:00'],
         ]);
 
-        $response->assertSessionHasErrors(['breaks.0.ended_at' => '休憩時間もしくは退勤時間が不適切な値です']);
+        $response->assertSessionHasErrors(['new_break_out.0' => '休憩時間もしくは退勤時間が不適切な値です']);
     }
 
     public function testShowsErrorWhenCommentIsEmpty(): void
@@ -82,9 +84,10 @@ class AttendanceDetailTest extends TestCase
         $url = '/admin/attendance/'.$attendanceRecord->id;
 
         return $this->actingAs(User::factory()->admin()->create(), 'admin')->from($url)->post($url, array_merge([
-            'clock_in_at' => '09:00',
-            'clock_out_at' => '18:00',
-            'breaks' => [['started_at' => '12:00', 'ended_at' => '13:00']],
+            'new_clock_in' => '09:00',
+            'new_clock_out' => '18:00',
+            'new_break_in' => ['12:00'],
+            'new_break_out' => ['13:00'],
             'comment' => '電車遅延のため',
         ], $input));
     }

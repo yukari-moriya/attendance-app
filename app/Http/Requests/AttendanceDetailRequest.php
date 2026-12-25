@@ -29,10 +29,10 @@ class AttendanceDetailRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'clock_in_at' => ['required', 'date_format:H:i'],
-            'clock_out_at' => ['required', 'date_format:H:i'],
-            'breaks.*.started_at' => ['required_with:breaks.*.ended_at', 'date_format:H:i'],
-            'breaks.*.ended_at' => ['required_with:breaks.*.started_at', 'date_format:H:i', 'after:breaks.*.started_at'],
+            'new_clock_in' => ['required', 'date_format:H:i'],
+            'new_clock_out' => ['required', 'date_format:H:i'],
+            'new_break_in.*' => ['required_with:new_break_out.*', 'date_format:H:i'],
+            'new_break_out.*' => ['required_with:new_break_in.*', 'date_format:H:i', 'after:new_break_in.*'],
             'comment' => ['required', 'string', 'max:255'],
         ];
     }
@@ -43,15 +43,15 @@ class AttendanceDetailRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'clock_in_at.required' => self::CLOCK_IN_MESSAGE,
-            'clock_in_at.date_format' => self::CLOCK_IN_MESSAGE,
-            'clock_out_at.required' => self::CLOCK_OUT_MESSAGE,
-            'clock_out_at.date_format' => self::CLOCK_OUT_MESSAGE,
-            'breaks.*.started_at.required_with' => self::BREAK_MESSAGE,
-            'breaks.*.started_at.date_format' => self::BREAK_MESSAGE,
-            'breaks.*.ended_at.required_with' => self::BREAK_MESSAGE,
-            'breaks.*.ended_at.date_format' => self::BREAK_MESSAGE,
-            'breaks.*.ended_at.after' => self::BREAK_MESSAGE,
+            'new_clock_in.required' => self::CLOCK_IN_MESSAGE,
+            'new_clock_in.date_format' => self::CLOCK_IN_MESSAGE,
+            'new_clock_out.required' => self::CLOCK_OUT_MESSAGE,
+            'new_clock_out.date_format' => self::CLOCK_OUT_MESSAGE,
+            'new_break_in.*.required_with' => self::BREAK_MESSAGE,
+            'new_break_in.*.date_format' => self::BREAK_MESSAGE,
+            'new_break_out.*.required_with' => self::BREAK_MESSAGE,
+            'new_break_out.*.date_format' => self::BREAK_MESSAGE,
+            'new_break_out.*.after' => self::BREAK_MESSAGE,
             'comment.required' => '備考を記入してください',
             'comment.max' => '備考は255文字以内で入力してください',
         ];
@@ -60,12 +60,12 @@ class AttendanceDetailRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->hasAny(['clock_in_at', 'clock_out_at'])) {
+            if ($validator->errors()->hasAny(['new_clock_in', 'new_clock_out'])) {
                 return;
             }
 
-            if (self::toTime($this->input('clock_in_at'))->gte(self::toTime($this->input('clock_out_at')))) {
-                $validator->errors()->add('clock_out_at', self::CLOCK_ORDER_MESSAGE);
+            if (self::toTime($this->input('new_clock_in'))->gte(self::toTime($this->input('new_clock_out')))) {
+                $validator->errors()->add('new_clock_out', self::CLOCK_ORDER_MESSAGE);
 
                 return;
             }
@@ -75,32 +75,65 @@ class AttendanceDetailRequest extends FormRequest
         });
     }
 
+    /**
+     * 検証を通った出勤・退勤・備考を、カラムの名前にして返す（D15）
+     */
+    public function attendanceAttributes(): array
+    {
+        return [
+            'clock_in_at' => $this->validated('new_clock_in'),
+            'clock_out_at' => $this->validated('new_clock_out'),
+            'comment' => $this->validated('comment'),
+        ];
+    }
+
+    /**
+     * 検証を通った休憩を、行ごとにカラムの名前の組にして返す（D15）
+     */
+    public function breakRows(): array
+    {
+        $breakOuts = $this->validated('new_break_out', []);
+
+        return collect($this->validated('new_break_in', []))
+            ->map(fn ($breakIn, $index) => ['started_at' => $breakIn, 'ended_at' => $breakOuts[$index]])
+            ->values()
+            ->all();
+    }
+
     protected function prepareForValidation(): void
     {
-        $breaks = array_filter((array) $this->input('breaks'), fn ($break) => is_array($break)
-            && (filled($break['started_at'] ?? null) || filled($break['ended_at'] ?? null)));
+        $breakIns = (array) $this->input('new_break_in');
+        $breakOuts = (array) $this->input('new_break_out');
 
-        $this->merge(['breaks' => $breaks]);
+        $filledIndexes = collect(array_keys($breakIns + $breakOuts))
+            ->filter(fn ($index) => filled($breakIns[$index] ?? null) || filled($breakOuts[$index] ?? null));
+
+        $this->merge([
+            'new_break_in' => $filledIndexes->mapWithKeys(fn ($index) => [$index => $breakIns[$index] ?? null])->all(),
+            'new_break_out' => $filledIndexes->mapWithKeys(fn ($index) => [$index => $breakOuts[$index] ?? null])->all(),
+        ]);
     }
 
     private function validateBreaksWithinWorkingHours(Validator $validator): void
     {
-        $clockInAt = self::toTime($this->input('clock_in_at'));
-        $clockOutAt = self::toTime($this->input('clock_out_at'));
+        $clockInAt = self::toTime($this->input('new_clock_in'));
+        $clockOutAt = self::toTime($this->input('new_clock_out'));
 
-        foreach ($this->input('breaks') as $index => $break) {
-            $startedKey = "breaks.$index.started_at";
-            $endedKey = "breaks.$index.ended_at";
+        $breakOuts = $this->input('new_break_out');
+
+        foreach ($this->input('new_break_in') as $index => $breakIn) {
+            $startedKey = "new_break_in.$index";
+            $endedKey = "new_break_out.$index";
 
             if (! $validator->errors()->has($startedKey)) {
-                $startedAt = self::toTime($break['started_at']);
+                $startedAt = self::toTime($breakIn);
 
                 if ($startedAt->lt($clockInAt) || $startedAt->gt($clockOutAt)) {
                     $validator->errors()->add($startedKey, self::BREAK_MESSAGE);
                 }
             }
 
-            if (! $validator->errors()->has($endedKey) && self::toTime($break['ended_at'])->gt($clockOutAt)) {
+            if (! $validator->errors()->has($endedKey) && self::toTime($breakOuts[$index])->gt($clockOutAt)) {
                 $validator->errors()->add($endedKey, self::BREAK_END_MESSAGE);
             }
         }
@@ -108,16 +141,18 @@ class AttendanceDetailRequest extends FormRequest
 
     private function validateBreaksDoNotOverlap(Validator $validator): void
     {
-        $checkedBreaks = collect($this->input('breaks'))
-            ->reject(fn ($break, $index) => $validator->errors()->hasAny(["breaks.$index.started_at", "breaks.$index.ended_at"]))
-            ->map(fn ($break) => [self::toTime($break['started_at']), self::toTime($break['ended_at'])])
+        $breakOuts = $this->input('new_break_out');
+
+        $checkedBreaks = collect($this->input('new_break_in'))
+            ->reject(fn ($breakIn, $index) => $validator->errors()->hasAny(["new_break_in.$index", "new_break_out.$index"]))
+            ->map(fn ($breakIn, $index) => [self::toTime($breakIn), self::toTime($breakOuts[$index])])
             ->sortBy(fn ($times) => $times[0]->timestamp);
 
         $latestEndedAt = null;
 
         foreach ($checkedBreaks as $index => [$startedAt, $endedAt]) {
             if ($latestEndedAt && $startedAt->lt($latestEndedAt)) {
-                $validator->errors()->add("breaks.$index.started_at", self::BREAK_MESSAGE);
+                $validator->errors()->add("new_break_in.$index", self::BREAK_MESSAGE);
             }
 
             $latestEndedAt = $latestEndedAt?->gt($endedAt) ? $latestEndedAt : $endedAt;

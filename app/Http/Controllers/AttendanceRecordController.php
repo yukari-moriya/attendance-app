@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesMonth;
+use App\Http\Controllers\Concerns\RestoresDetailInput;
 use App\Models\AttendanceRecord;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class AttendanceRecordController extends Controller
 {
-    use ResolvesMonth;
+    use ResolvesMonth, RestoresDetailInput;
 
     public function listMonthly(Request $request): View
     {
@@ -30,11 +31,12 @@ class AttendanceRecordController extends Controller
         $attendanceRecord->load(['breaks', 'pendingCorrectionRequest.breaks', 'pendingCorrectionRequest.attendanceRecord']);
         $pendingCorrectionRequest = $attendanceRecord->pendingCorrectionRequest;
 
-        return view('user.attendance-detail', [
+        $detail = $pendingCorrectionRequest?->toDetail()
+            ?? $this->restoreDetailInput($request, $attendanceRecord->toDetail());
+
+        return view('user.user-detail', [
             'user' => $request->user(),
-            'attendanceRecord' => $attendanceRecord,
-            'detail' => ($pendingCorrectionRequest ?? $attendanceRecord)->toDetail(),
-            'hasPendingCorrectionRequest' => $pendingCorrectionRequest !== null,
+            'data' => ['id' => $attendanceRecord->id, 'application' => $pendingCorrectionRequest] + $detail,
         ]);
     }
 }

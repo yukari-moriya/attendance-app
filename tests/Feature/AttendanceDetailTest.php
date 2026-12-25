@@ -40,8 +40,8 @@ class AttendanceDetailTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/detail/'.$attendanceRecord->id);
 
         $response->assertSeeInOrder([
-            'name="clock_in_at" value="09:00"',
-            'name="clock_out_at" value="18:00"',
+            'name="new_clock_in" value="09:00"',
+            'name="new_clock_out" value="18:00"',
         ], false);
     }
 
@@ -53,8 +53,8 @@ class AttendanceDetailTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/detail/'.$attendanceRecord->id);
 
         $response->assertSeeInOrder([
-            'name="breaks[0][started_at]" value="12:00"',
-            'name="breaks[0][ended_at]" value="13:00"',
+            'name="new_break_in[0]" value="12:00"',
+            'name="new_break_out[0]" value="13:00"',
         ], false);
     }
 

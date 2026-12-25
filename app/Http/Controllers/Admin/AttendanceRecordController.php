@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\RestoresDetailInput;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AttendanceDetailRequest;
 use App\Models\AttendanceRecord;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Validator;
 
 class AttendanceRecordController extends Controller
 {
+    use RestoresDetailInput;
+
     public function listDaily(Request $request): View
     {
         $date = $this->resolveDate($request->query('date'));
@@ -29,22 +32,21 @@ class AttendanceRecordController extends Controller
         ]);
     }
 
-    public function show(AttendanceRecord $attendanceRecord): View
+    public function show(Request $request, AttendanceRecord $attendanceRecord): View
     {
         $attendanceRecord->load(['user', 'breaks']);
 
-        return view('admin.attendance-detail', [
+        $detail = $this->restoreDetailInput($request, $attendanceRecord->toDetail());
+
+        return view('admin.admin-detail', [
             'user' => $attendanceRecord->user,
-            'attendanceRecord' => $attendanceRecord,
-            'detail' => $attendanceRecord->toDetail(),
+            'attendanceRecord' => ['id' => $attendanceRecord->id] + $detail,
         ]);
     }
 
     public function update(AttendanceDetailRequest $request, AttendanceRecord $attendanceRecord): RedirectResponse
     {
-        $validated = $request->safe();
-
-        $attendanceRecord->updateWithBreaks($validated->except('breaks'), $validated->input('breaks', []));
+        $attendanceRecord->updateWithBreaks($request->attendanceAttributes(), $request->breakRows());
 
         return redirect()->route('admin.attendance-records.show', $attendanceRecord);
     }

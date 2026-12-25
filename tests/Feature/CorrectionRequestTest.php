@@ -20,9 +20,9 @@ class CorrectionRequestTest extends TestCase
         $user = User::factory()->create();
         $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
 
-        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['clock_in_at' => '19:00']);
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['new_clock_in' => '19:00']);
 
-        $response->assertSessionHasErrors(['clock_out_at' => '出勤時間もしくは退勤時間が不適切な値です']);
+        $response->assertSessionHasErrors(['new_clock_out' => '出勤時間もしくは退勤時間が不適切な値です']);
     }
 
     public function testShowsErrorWhenBreakStartIsAfterClockOut(): void
@@ -31,10 +31,11 @@ class CorrectionRequestTest extends TestCase
         $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
 
         $response = $this->submitCorrectionRequest($user, $attendanceRecord, [
-            'breaks' => [['started_at' => '19:00', 'ended_at' => '19:30']],
+            'new_break_in' => ['19:00'],
+            'new_break_out' => ['19:30'],
         ]);
 
-        $response->assertSessionHasErrors(['breaks.0.started_at' => '休憩時間が不適切な値です']);
+        $response->assertSessionHasErrors(['new_break_in.0' => '休憩時間が不適切な値です']);
     }
 
     public function testShowsErrorWhenBreakEndIsAfterClockOut(): void
@@ -43,10 +44,11 @@ class CorrectionRequestTest extends TestCase
         $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
 
         $response = $this->submitCorrectionRequest($user, $attendanceRecord, [
-            'breaks' => [['started_at' => '17:00', 'ended_at' => '19:00']],
+            'new_break_in' => ['17:00'],
+            'new_break_out' => ['19:00'],
         ]);
 
-        $response->assertSessionHasErrors(['breaks.0.ended_at' => '休憩時間もしくは退勤時間が不適切な値です']);
+        $response->assertSessionHasErrors(['new_break_out.0' => '休憩時間もしくは退勤時間が不適切な値です']);
     }
 
     public function testShowsErrorWhenCommentIsEmpty(): void
@@ -64,7 +66,7 @@ class CorrectionRequestTest extends TestCase
         $user = User::factory()->create();
         $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
 
-        $this->submitCorrectionRequest($user, $attendanceRecord, ['clock_in_at' => '10:00']);
+        $this->submitCorrectionRequest($user, $attendanceRecord, ['new_clock_in' => '10:00']);
 
         $this->assertDatabaseHas('correction_requests', [
             'attendance_record_id' => $attendanceRecord->id,
@@ -149,10 +151,10 @@ class CorrectionRequestTest extends TestCase
         $user = User::factory()->create();
         $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
 
-        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['clock_in_at' => '']);
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['new_clock_in' => '']);
 
-        $response->assertSessionHasErrors(['clock_in_at' => '出勤時間が不適切な値です']);
-        $response->assertSessionDoesntHaveErrors('clock_out_at');
+        $response->assertSessionHasErrors(['new_clock_in' => '出勤時間が不適切な値です']);
+        $response->assertSessionDoesntHaveErrors('new_clock_out');
     }
 
     public function testShowsErrorWhenOnlyClockOutIsEmpty(): void
@@ -160,10 +162,10 @@ class CorrectionRequestTest extends TestCase
         $user = User::factory()->create();
         $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
 
-        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['clock_out_at' => '']);
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, ['new_clock_out' => '']);
 
-        $response->assertSessionHasErrors(['clock_out_at' => '退勤時間が不適切な値です']);
-        $response->assertSessionDoesntHaveErrors('clock_in_at');
+        $response->assertSessionHasErrors(['new_clock_out' => '退勤時間が不適切な値です']);
+        $response->assertSessionDoesntHaveErrors('new_clock_in');
     }
 
     private function createAttendanceRecordWithBreak(User $user, string $workedOn = '2026-12-16'): AttendanceRecord
@@ -179,9 +181,10 @@ class CorrectionRequestTest extends TestCase
         $url = '/attendance/detail/'.$attendanceRecord->id;
 
         return $this->actingAs($user)->from($url)->post($url, array_merge([
-            'clock_in_at' => '09:00',
-            'clock_out_at' => '18:00',
-            'breaks' => [['started_at' => '12:00', 'ended_at' => '13:00']],
+            'new_clock_in' => '09:00',
+            'new_clock_out' => '18:00',
+            'new_break_in' => ['12:00'],
+            'new_break_out' => ['13:00'],
             'comment' => '電車遅延のため',
         ], $input));
     }
