@@ -23,7 +23,7 @@
 環境構築手順の 1〜6 は、リポジトリの最初のコミットで済んでいる。
 
 - Laravel 10（導入時点で 10.50.5）を作り、Sail（mysql・mailpit、PHP 8.2）を入れ、`compose.yaml` に phpMyAdmin を足した。
-- 提供リポジトリの basic ブランチから `resources/` と `public/images/` を取り込み、`vite.config.js` を環境構築手順 6 のとおりにした。
+- 提供リポジトリの basic ブランチから `resources/` と `public/images/` を取り込み、`vite.config.js` を環境構築手順 6 のとおりにした。どちらも、そのあとも同じ中身に保つ（D14・D37）。
 
 ### 初期設定で行うこと
 
@@ -34,12 +34,12 @@
 | `.env.example` | DB の値を環境構築手順 4 と同じにする（`DB_HOST=mysql`、`DB_USERNAME=sail`、`DB_PASSWORD=password`）。メールの値（`MAIL_HOST=mailpit`、`MAIL_PORT=1025`）は今のままでよい |
 | `AppServiceProvider` | `Model::preventLazyLoading(! app()->isProduction())` を足す（D13） |
 | `lang/` | 日本語のファイルを足す（[validation.md](validation.md) の「日本語化」）。英語のファイルは出さない（`lang:publish` はしない）。日本語のファイルにない文言は、Laravel 本体の英語のファイルから出る |
-| 使わないファイル | README の「モジュール構成」の「削除」の行のとおり消す（D12）。`welcome` を返す `/` のルートと、`vite.config.js` のコメントアウトした行（レポートの CSS）も消す |
+| 使わないファイル | README の「モジュール構成」の「削除」の行のとおり消す（D12）。`welcome` を返す `/` のルートと、`vite.config.js` のコメントアウトした行（レポートの CSS）も消す。`resources/` のファイルは消さない（D14） |
 | Fortify | `sail composer require laravel/fortify` で足す（D1）。設定は [screens.md](screens.md) の「認証と権限」のとおり |
 
 ## コーディング規約
 
-コーディング規約（Notion）の内容と、このプロジェクトでの当てはめ方。提供 Blade・CSS と、仕様や提供 Blade が決めている名前にも当てはめる（D15）。
+コーディング規約（Notion）の内容と、このプロジェクトでの当てはめ方。提供物（`resources/`）には当てはめず、提供されたまま使う（D14）。
 
 ### PHP のフォーマットと構造
 
@@ -86,7 +86,8 @@
 
 - Laravel・Fortify が決めている名前（`rules()`、`messages()`、`$fillable`、`password_confirmation` など）
 - PHPUnit がテストを見つけるための、メソッド名の先頭の `test`（[testing.md](testing.md) の「名前の付け方」）
-- 応用の公開 API で、仕様が決めている名前
+- 仕様が決めている名前（`admin_status`、応用の公開 API の名前）
+- 提供 Blade が使う名前（変数、配列のキー、アクセサ、フォームの項目名。[screens.md](screens.md)・[database.md](database.md) の「提供 Blade の名前との対応」）
 
 ### コードのクリーンさ
 
@@ -99,15 +100,8 @@
 
 ### HTML・CSS
 
-- CSS は、VS Code の拡張機能の Prettier で整形する（インデントは `.editorconfig` の 4 スペース）。Prettier は Blade を読めないので、Blade は手で同じ形にそろえる。
-- クラス名をタイプセレクタと組み合わせない（`div.error` ではなく `.error`）。
-- ID セレクタを使わない。
-- `!important` を使わない。上書きはセレクタの詳細度で行う。
-- 要素の意味に合ったタグを使う（リンクは `<a>`、送信は `<button>`）。
-- クラス名は、見た目ではなく目的を表す名前にし、短く、必要なだけ長くする。単語はハイフンで区切る（`.video-id`）。
-- 提供 CSS の BEM の形（`block__element--modifier`）は、そのまま使う。`__`・`--` は部分の区切りで、それぞれの部分の中の単語をハイフンで区切る。
-- 提供 Blade・CSS（`resources/`）は提供物なので、直すのは必要最低限にする。直すのは、規約に合わないところ、画面設計と違うところ（D14）、そのままでは正しく動かないところだけ。値の受け取り方や整え方など、それ以外は提供のまま使い、コントローラーとモデルを提供 Blade に合わせる（[screens.md](screens.md) の「Blade に渡す変数」）。
-- 見た目は提供 Blade と変えない（D14・D15）。
+- 画面は、提供 Blade・CSS（`resources/`）をそのまま使い、変更しない（D14）。値の渡し方は、コントローラーとモデルを提供 Blade に合わせる（[screens.md](screens.md) の「Blade に渡す変数」）。
+- 規約に合わないところが提供物にあっても、直さない。
 
 ## Git の運用
 
@@ -125,7 +119,7 @@
 |---|---|
 | `feat` | 機能を足す |
 | `fix` | 不具合を直す |
-| `refactor` | 動きを変えずにコードを直す（提供 Blade・CSS を規約に合わせる、など） |
+| `refactor` | 動きを変えずにコードを直す |
 | `test` | テストを足す・直す |
 | `docs` | 設計書・README を書く・直す |
 | `chore` | 設定、パッケージ、使わないファイルの削除など |
@@ -149,8 +143,8 @@
 - 提供リポジトリの advanced ブランチは、basic ブランチに次の2つのファイルを足したもの。ほかの Blade・CSS・画像は basic と同じ。
   - `resources/views/reports/index.blade.php`
   - `resources/css/reports/index.css`
-- 環境構築手順は `resources/` を上書きコピーするとしているが、そうすると、規約に合わせて直した Blade・CSS が元に戻る。この2つのファイルだけを取り込む。
-- 取り込んだら、`vite.config.js` に `resources/css/reports/index.css` を足し、2つのファイルを規約に合わせて直す。
+- 環境構築手順のとおり、advanced ブランチの `resources/` を上書きコピーする。取り込んだファイルは変更しない（D14）。
+- 取り込んだら、`vite.config.js` に `resources/css/reports/index.css` を足す（環境構築手順 6 の内容と同じになる）。
 - 応用で足すほかのこと（ルート、画面、公開 API の設計書 `api.md`、user1 のダミーデータ、型宣言と PHPDoc）は、README の「対象範囲」のとおり。
 
 ## 提出物
@@ -199,8 +193,12 @@ docker run --rm \
 
 `sail up -d` のあと、MySQL は初回の準備に 20 秒ほどかかり、その前に `migrate --seed` を実行すると `Connection refused` で失敗する。README には、そのときは少し待ってから `migrate --seed` をもう一度実行することを書く（コマンドは環境構築手順の 7 と同じままにする）。
 
+環境構築手順の 1〜6 の結果（Laravel・Sail・phpMyAdmin・`resources/`・`vite.config.js`）はリポジトリに入っている。そのため、クローンしたものに手順 5・6 をもう一度行っても、中身は変わらない（D37）。
+
 ### 提出前の確認
 
+- [ ] `resources/` が、提供リポジトリのものと同じである（`diff -r` で差が出ない）。`vite.config.js` の内容が、環境構築手順 6 と同じである（D14・D37）
+- [ ] 新しくクローンしたフォルダで、環境構築手順の 5・6（`resources/` の上書きと `vite.config.js` の置き換え）を行っても、すべての画面が開く
 - [ ] 新しくクローンしたフォルダで、README の手順どおりにシーディングまで通り、ブラウザで一般ユーザーと管理者がログインできる
 - [ ] `sail artisan test` がすべて通る
 - [ ] `sail bin pint --test` が通る

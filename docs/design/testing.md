@@ -2,7 +2,7 @@
 
 [目次に戻る](README.md)
 
-テストケース一覧の ID 1〜15（15 項目・62 件）を、PHPUnit の Feature テストで書く。このほかに、テストケース一覧にないテストとして、押せない打刻（D17）を4件、ほかのユーザーの勤怠の詳細を開けないこと（2件）と修正申請を送れないこと（1件）（D22）を3件、ログインする側で画面を分けること（D22・D24・D26）を5件、出勤・退勤の片方だけが空欄のときの文言（D18）を2件書く。ID 16〜20 は、応用要件に着手するときにこの文書へ足す（D2・D11）。
+テストケース一覧の ID 1〜15（15 項目・62 件）を、PHPUnit の Feature テストで書く。このほかに、テストケース一覧にないテストとして、押せない打刻（D17）を4件、ほかのユーザーの勤怠の詳細を開けないこと（2件）と修正申請を送れないこと（1件）（D22）を3件、ログインする側で画面を分けること（D22・D24・D26）を5件、出勤・退勤の片方だけが空欄のときの文言（D18）を2件、提供 Blade の送信先からの転送（D16）を2件、エラーのあとも入力した値が残ることを2件書く。ID 16〜20 は、応用要件に着手するときにこの文書へ足す（D2・D11）。
 
 ## テストの方針
 
@@ -45,7 +45,7 @@
 
 | ファクトリー | 値 |
 |---|---|
-| `UserFactory` | 名前・メールアドレスは Faker、パスワードは `password`（Laravel の初期状態のまま）、`is_admin` は false。`admin()` で管理者にする |
+| `UserFactory` | 名前・メールアドレスは Faker、パスワードは `password`（Laravel の初期状態のまま）、`admin_status` は false。`admin()` で管理者にする |
 | `AttendanceRecordFactory` | 今日（2026-12-16）、出勤 09:00:00、退勤 18:00:00、備考 NULL |
 | `BreakTimeFactory` | 12:00:00〜13:00:00 |
 | `CorrectionRequestFactory` | 出勤 09:00:00、退勤 18:00:00、備考「電車遅延のため」、承認待ち |
@@ -71,9 +71,9 @@
 | バリデーションメッセージ | `assertSessionHasErrors(['欄の名前' => '文言'])`。どの欄に、どの文言が出るかを両方確かめる。メッセージが画面に出ることは、操作確認表（[screens.md](screens.md)）で確かめる |
 | 画面に出る文言・値 | `assertSee()` |
 | 一覧の1行 | `assertSeeInOrder()` に、行の日付（日次一覧では名前）と、各欄の値を左から順に渡す |
-| ボタンがあるか | ボタンが送る値（`value="clock_in"` など）を、`assertSee()`・`assertDontSee()` の第2引数を `false` にして、HTML のまま探す。「出勤」の文字で探すと、「出勤中」や退勤後のヘッダーの「今月の出勤一覧」にも当たるため |
-| 「前月」「詳細」などを押す | 画面にそのリンク先の URL があることを `assertSee()` で確かめてから、その URL を開く |
-| どのタブに出るか | 画面の HTML を、承認済みのタブの中身（class の `tab__content--approved`。[screens.md](screens.md) の「新旧の名前の対応」）の位置で前後に分け、前を承認待ちのタブ、後を承認済みのタブとして、`assertStringContainsString()`・`assertStringNotContainsString()` で申請を探す。2つのタブは同じ HTML に入っていて、区切らないとどちらのタブに出たか分からないため。分ける処理は `tests/TestCase.php` の `splitCorrectionRequestTabs()` にまとめ、ID 11・15 で使う。申請は、申請ごとに違う備考（申請理由）にして見分ける |
+| ボタンがあるか | ボタンが送る値（`value="clock_in"` など）を、`assertSee()`・`assertDontSee()` の第2引数を `false` にして、HTML のまま探す。「出勤」の文字で探すと、「出勤中」にも当たるため |
+| 「前月」「詳細」などを押す | 画面にそのリンク先の URL があることを `assertSee()` で確かめてから、その URL を開く。「詳細」は転送用のルート（D16）を通るので、`followingRedirects()` で転送先まで開く |
+| どのタブに出るか | 画面の HTML を、承認済みのタブの中身（`id="content2"`。[screens.md](screens.md) の「提供 Blade の名前との対応」）の位置で前後に分け、前を承認待ちのタブ、後を承認済みのタブとして、`assertStringContainsString()`・`assertStringNotContainsString()` で申請を探す。2つのタブは同じ HTML に入っていて、区切らないとどちらのタブに出たか分からないため。分ける処理は `tests/TestCase.php` の `splitCorrectionRequestTabs()` にまとめ、ID 11・15 で使う。申請は、申請ごとに違う備考（申請理由）にして見分ける |
 | DB に保存されたか | `assertDatabaseHas()`・`assertDatabaseMissing()` |
 
 - 送信は、`from()` で送った画面を指定する。検証に失敗したときの戻り先を、画面から送ったときと同じにするため。
@@ -109,7 +109,7 @@
 | パスワードが8文字未満 | `testShowsErrorWhenPasswordIsTooShort` | パスワードと確認用を7文字にして送る | `password` に「パスワードは8文字以上で入力してください」 |
 | パスワードが一致しない | `testShowsErrorWhenPasswordConfirmationDoesNotMatch` | 確認用だけ違う値にして送る | `password_confirmation` に「パスワードと一致しません」 |
 | パスワードが未入力 | `testShowsErrorWhenPasswordIsEmpty` | パスワードを空にして送る | `password` に「パスワードを入力してください」 |
-| 正しく入力すると保存される | `testRegistersUser` | すべて入力して送る | users に名前とメールアドレスが保存され、`is_admin` が false |
+| 正しく入力すると保存される | `testRegistersUser` | すべて入力して送る | users に名前とメールアドレスが保存され、`admin_status` が false |
 
 ### ID 2 ログイン認証機能（一般ユーザー）
 
@@ -189,9 +189,9 @@
 |---|---|---|---|
 | 自分の勤怠情報が全て出る | `testShowsAllOwnAttendanceRecords` | 自分の 12/1・12/2 の勤怠（休憩 12:00〜13:00）と、ほかのユーザーの 12/3 の勤怠（10:00〜19:00）を作り、PG04 を開く | 12/01(火)・12/02(水) の行が、09:00・18:00・1:00・8:00。ほかのユーザーの 10:00・19:00 は出ない |
 | 現在の月が出る | `testShowsCurrentMonth` | PG04 を開く | 「2026/12」が出る |
-| 「前月」で前月が出る | `testShowsPreviousMonth` | 11/16 の勤怠を作り、PG04 の「前月」のリンク先を開く | `?month=2026-11` のリンクがある。開くと「2026/11」が出て、11/16(月) の行の出勤が 09:00 |
-| 「翌月」で翌月が出る | `testShowsNextMonth` | PG04 の「翌月」のリンク先を開く | `?month=2027-01` のリンクがある。開くと「2027/01」が出て、01/01(金)〜01/31(日) の行がある（D19） |
-| 「詳細」で勤怠詳細に移る | `testOpensAttendanceDetailFromDetailLink` | 12/16 の勤怠を作り、PG04 の「詳細」のリンク先を開く | その勤怠の PG05 の URL がある。開くと「12月16日」が出る |
+| 「前月」で前月が出る | `testShowsPreviousMonth` | 11/16 の勤怠を作り、PG04 の「前月」のリンク先を開く | `?date=2026-11` のリンクがある。開くと「2026/11」が出て、11/16(月) の行の出勤が 09:00 |
+| 「翌月」で翌月が出る | `testShowsNextMonth` | PG04 の「翌月」のリンク先を開く | `?date=2027-01` のリンクがある。開くと「2027/01」が出て、01/01(金)〜01/31(日) の行がある（D19） |
+| 「詳細」で勤怠詳細に移る | `testOpensAttendanceDetailFromDetailLink` | 12/16 の勤怠を作り、PG04 の「詳細」のリンク先を開く | `/attendance/{勤怠の ID}` のリンクがある。開くと PG05 に移り、「12月16日」が出る |
 
 ### ID 10 勤怠詳細情報取得機能（一般ユーザー）
 
@@ -210,14 +210,14 @@
 
 | テスト内容 | メソッド | 準備・操作 | 確かめること |
 |---|---|---|---|
-| 出勤が退勤より後 | `testShowsErrorWhenClockInIsAfterClockOut` | 出勤を 19:00 にして送る | `clock_out_at` に「出勤時間もしくは退勤時間が不適切な値です」（D18） |
-| 休憩開始が退勤より後 | `testShowsErrorWhenBreakStartIsAfterClockOut` | 休憩を 19:00〜19:30 にして送る | `breaks.0.started_at` に「休憩時間が不適切な値です」 |
-| 休憩終了が退勤より後 | `testShowsErrorWhenBreakEndIsAfterClockOut` | 休憩を 17:00〜19:00 にして送る | `breaks.0.ended_at` に「休憩時間もしくは退勤時間が不適切な値です」 |
+| 出勤が退勤より後 | `testShowsErrorWhenClockInIsAfterClockOut` | 出勤を 19:00 にして送る | `new_clock_out` に「出勤時間もしくは退勤時間が不適切な値です」（D18） |
+| 休憩開始が退勤より後 | `testShowsErrorWhenBreakStartIsAfterClockOut` | 休憩を 19:00〜19:30 にして送る | `new_break_in.0` に「休憩時間が不適切な値です」 |
+| 休憩終了が退勤より後 | `testShowsErrorWhenBreakEndIsAfterClockOut` | 休憩を 17:00〜19:00 にして送る | `new_break_out.0` に「休憩時間もしくは退勤時間が不適切な値です」 |
 | 備考が未入力 | `testShowsErrorWhenCommentIsEmpty` | 備考を空にして送る | `comment` に「備考を記入してください」 |
 | 修正申請が実行される | `testCreatesCorrectionRequest` | 出勤を 10:00 にして送り、管理者で PG13 と PG12 を開く | 承認待ちの申請ができる。PG13 に 10:00 と備考が、PG12 に名前と備考が出る |
 | 承認待ちに自分の申請が全て出る | `testShowsAllOwnPendingRequests` | 12/15 と 12/16 の勤怠に違う備考で申請を送り、ほかのユーザーの承認待ちの申請も作って、PG06 を開く | 承認待ちのタブに自分の2件が出て、承認済みのタブには出ない。ほかのユーザーの申請は出ない |
 | 承認済みに承認された申請が全て出る | `testShowsAllApprovedRequests` | 12/15 と 12/16 の勤怠に違う備考で申請を送り、管理者で2件とも承認を送ってから、PG06 を開く | 承認済みのタブに2件が出て、承認待ちのタブには出ない |
-| 「詳細」で勤怠詳細に移る | `testOpensAttendanceDetailFromRequestList` | 申請を送り、PG06 の「詳細」のリンク先を開く | その勤怠の PG05 の URL がある。開くと「承認待ちのため修正はできません。」が出る |
+| 「詳細」で勤怠詳細に移る | `testOpensAttendanceDetailFromRequestList` | 申請を送り、PG06 の「詳細」のリンク先を開く | `/application/{申請の ID}` のリンクがある。開くとその勤怠の PG05 に移り、「承認待ちのため修正できません」が出る（D14） |
 
 ### ID 12 勤怠一覧情報取得機能（管理者）
 
@@ -237,9 +237,9 @@
 | テスト内容 | メソッド | 準備・操作 | 確かめること |
 |---|---|---|---|
 | 選んだ勤怠が出る | `testShowsSelectedAttendanceRecord` | PG09 を開く | 名前、「2026年」「12月16日」、09:00・18:00、12:00・13:00 が出る |
-| 出勤が退勤より後 | `testShowsErrorWhenClockInIsAfterClockOut` | 出勤を 19:00 にして送る | `clock_out_at` に「出勤時間もしくは退勤時間が不適切な値です」 |
-| 休憩開始が退勤より後 | `testShowsErrorWhenBreakStartIsAfterClockOut` | 休憩を 19:00〜19:30 にして送る | `breaks.0.started_at` に「休憩時間が不適切な値です」 |
-| 休憩終了が退勤より後 | `testShowsErrorWhenBreakEndIsAfterClockOut` | 休憩を 17:00〜19:00 にして送る | `breaks.0.ended_at` に「休憩時間もしくは退勤時間が不適切な値です」 |
+| 出勤が退勤より後 | `testShowsErrorWhenClockInIsAfterClockOut` | 出勤を 19:00 にして送る | `new_clock_out` に「出勤時間もしくは退勤時間が不適切な値です」 |
+| 休憩開始が退勤より後 | `testShowsErrorWhenBreakStartIsAfterClockOut` | 休憩を 19:00〜19:30 にして送る | `new_break_in.0` に「休憩時間が不適切な値です」 |
+| 休憩終了が退勤より後 | `testShowsErrorWhenBreakEndIsAfterClockOut` | 休憩を 17:00〜19:00 にして送る | `new_break_out.0` に「休憩時間もしくは退勤時間が不適切な値です」 |
 | 備考が未入力 | `testShowsErrorWhenCommentIsEmpty` | 備考を空にして送る | `comment` に「備考を記入してください」 |
 
 ### ID 14 ユーザー情報取得機能（管理者）
@@ -250,9 +250,9 @@
 |---|---|---|---|
 | 全一般ユーザーの氏名とメールアドレスが出る | `testShowsAllStaffNamesAndEmails` | 一般ユーザーを2人作り、PG10 を開く | 2人と、ログインしている管理者の名前とメールアドレスが、ユーザー ID の順に出る（D25） |
 | ユーザーの勤怠情報が正しく出る | `testShowsStaffAttendanceRecords` | 一般ユーザーの 12/1・12/2 の勤怠（休憩 12:00〜13:00）と、ほかの一般ユーザーの 12/3 の勤怠（10:00〜19:00）を作り、PG11 を開く | 12/01(火)・12/02(水) の行が、09:00・18:00・1:00・8:00。ほかのユーザーの 10:00・19:00 は出ない |
-| 「前月」で前月が出る | `testShowsPreviousMonth` | 一般ユーザーの 11/16 の勤怠を作り、PG11 の「前月」のリンク先を開く | `?month=2026-11` のリンクがある。開くと「2026/11」が出て、11/16(月) の行の出勤が 09:00 |
-| 「翌月」で翌月が出る | `testShowsNextMonth` | PG11 の「翌月」のリンク先を開く | `?month=2027-01` のリンクがある。開くと「2027/01」が出て、01/01(金)〜01/31(日) の行がある（D19） |
-| 「詳細」で勤怠詳細に移る | `testOpensAttendanceDetailFromDetailLink` | 一般ユーザーの 12/16 の勤怠を作り、PG11 の「詳細」のリンク先を開く | その勤怠の PG09 の URL がある。開くと名前と「12月16日」が出る |
+| 「前月」で前月が出る | `testShowsPreviousMonth` | 一般ユーザーの 11/16 の勤怠を作り、PG11 の「前月」のリンク先を開く | `?date=2026-11` のリンクがある。開くと「2026/11」が出て、11/16(月) の行の出勤が 09:00 |
+| 「翌月」で翌月が出る | `testShowsNextMonth` | PG11 の「翌月」のリンク先を開く | `?date=2027-01` のリンクがある。開くと「2027/01」が出て、01/01(金)〜01/31(日) の行がある（D19） |
+| 「詳細」で勤怠詳細に移る | `testOpensAttendanceDetailFromDetailLink` | 一般ユーザーの 12/16 の勤怠を作り、PG11 の「詳細」のリンク先を開く | `/attendance/{勤怠の ID}` のリンクがある。開くと PG09 に移り、名前と「12月16日」が出る |
 
 ### ID 15 勤怠情報修正機能（管理者）
 
@@ -299,8 +299,26 @@
 
 | テスト内容 | メソッド | 準備・操作 | 確かめること |
 |---|---|---|---|
-| 出勤だけが空欄 | `testShowsErrorWhenOnlyClockInIsEmpty` | 出勤を空にして送る | `clock_in_at` に「出勤時間が不適切な値です」。`clock_out_at` にはエラーがない |
-| 退勤だけが空欄 | `testShowsErrorWhenOnlyClockOutIsEmpty` | 退勤を空にして送る | `clock_out_at` に「退勤時間が不適切な値です」。`clock_in_at` にはエラーがない |
+| 出勤だけが空欄 | `testShowsErrorWhenOnlyClockInIsEmpty` | 出勤を空にして送る | `new_clock_in` に「出勤時間が不適切な値です」。`new_clock_out` にはエラーがない |
+| 退勤だけが空欄 | `testShowsErrorWhenOnlyClockOutIsEmpty` | 退勤を空にして送る | `new_clock_out` に「退勤時間が不適切な値です」。`new_clock_in` にはエラーがない |
+
+### 提供 Blade の送信先からの転送（D16）
+
+`tests/Feature/AttendanceDetailRedirectTest.php`。テストケース一覧にないテスト。一般ユーザーの 12/16 の勤怠を作り、提供 Blade のフォームの送信先（`/attendance/{勤怠の ID}`）へ POST で送る。
+
+| テスト内容 | メソッド | 準備・操作 | 確かめること |
+|---|---|---|---|
+| 一般ユーザーの側では PG05 へ転送する | `testRedirectsToUserDetailOnUserSide` | `web` でログインして送る | PG05 のパスへ 307 で転送する |
+| 管理者の側では PG09 へ転送する | `testRedirectsToAdminDetailOnAdminSide` | `admin` でログインして送る | PG09 のパスへ 307 で転送する |
+
+### エラーのあとの入力した値
+
+テストケース一覧にないテスト。12/16 の勤怠（9:00〜18:00、休憩 12:00〜13:00）を作る。
+
+| テスト内容 | ファイル・メソッド | 準備・操作 | 確かめること |
+|---|---|---|---|
+| PG05 で入力した値が残る | `CorrectionRequestTest.php` の `testKeepsInputAfterError` | 出勤を 10:00、休憩を 12:00〜13:00 と空の1行、備考を空にして送り、PG05 に戻る | 出勤の欄が 10:00。休憩の行は、送った1行と空の1行だけで、増えていない |
+| PG09 で入力した値が残る | `Admin/AttendanceDetailTest.php` の `testKeepsInputAfterError` | 上と同じ値を送り、PG09 に戻る | 上と同じ |
 
 ### ログインする側（D22・D24・D26）
 
