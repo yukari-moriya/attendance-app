@@ -13,9 +13,9 @@ class CorrectionApprovalController extends Controller
     {
         $correctionRequest->load(['attendanceRecord.user', 'breaks']);
 
-        return view('admin.correction-request-approval', [
+        return view('admin.admin-application-detail', [
             'user' => $correctionRequest->attendanceRecord->user,
-            'correctionRequest' => $correctionRequest,
+            'application' => $correctionRequest,
         ]);
     }
 

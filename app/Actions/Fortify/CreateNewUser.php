@@ -5,7 +5,6 @@ namespace App\Actions\Fortify;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
@@ -20,14 +19,13 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
-        $request = new RegisterRequest;
-
-        Validator::make($input, $request->rules(), $request->messages())->validate();
+        // $input は使わず、コンテナから取り出すときに走る FormRequest の検証を通った値で作る（D5）
+        $validated = app(RegisterRequest::class)->validated();
 
         return User::create([
-            'name' => $input['name'],
-            'email' => $input['email'],
-            'password' => Hash::make($input['password']),
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
         ]);
     }
 }

@@ -25,4 +25,15 @@ class CorrectionRequestBreak extends Model
     {
         return $this->belongsTo(CorrectionRequest::class);
     }
+
+    // ここから続く get...Attribute() は、提供 Blade が読む名前のためのもの（D15）
+    public function getBreakInAttribute(): string
+    {
+        return $this->started_at;
+    }
+
+    public function getBreakOutAttribute(): string
+    {
+        return $this->ended_at;
+    }
 }

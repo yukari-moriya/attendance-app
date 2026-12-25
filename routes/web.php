@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\AttendanceDetailRedirectController;
 use App\Http\Controllers\AttendanceRecordController;
 use App\Http\Controllers\CorrectionRequestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\StampController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
+use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,9 +24,17 @@ use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 Route::get('/', [HomeController::class, 'redirect'])->name('home');
 
 Route::middleware('guest')->group(function () {
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store']);
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login');
     Route::get('/admin/login', [AuthenticatedSessionController::class, 'create'])->name('admin.login');
     Route::post('/admin/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login');
 });
+
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware('auth:web')
+    ->name('logout');
 
 Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth:admin')
@@ -42,7 +52,15 @@ Route::middleware('auth:web')->group(function () {
         ->middleware('can:requestCorrection,attendanceRecord')
         ->block()
         ->name('correction-requests.store');
+    Route::get('/application/{correctionRequest}', [AttendanceDetailRedirectController::class, 'redirectFromCorrectionRequest'])
+        ->whereNumber('correctionRequest')
+        ->name('correction-requests.redirect');
 });
+
+Route::match(['get', 'post'], '/attendance/{attendanceRecord}', [AttendanceDetailRedirectController::class, 'redirectToDetail'])
+    ->whereNumber('attendanceRecord')
+    ->middleware('auth:admin,web')
+    ->name('attendance-records.redirect');
 
 Route::get('/stamp_correction_request/list', [CorrectionRequestController::class, 'list'])
     ->middleware('auth:admin,web')

@@ -3,23 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ResolvesMonth;
+use App\Http\Controllers\Concerns\RestoresDetailInput;
 use App\Models\AttendanceRecord;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 class AttendanceRecordController extends Controller
 {
-    use ResolvesMonth;
+    use ResolvesMonth, RestoresDetailInput;
 
     public function listMonthly(Request $request): View
     {
-        $month = $this->resolveMonth($request->query('month'));
+        $month = $this->resolveMonth($request->query('date'));
 
-        return view('user.attendance-list', [
-            'month' => $month,
+        return view('user.user-attendance-list', [
+            'date' => $month,
             'previousMonth' => $month->subMonth()->format('Y-m'),
             'nextMonth' => $month->addMonth()->format('Y-m'),
-            'attendanceRows' => $request->user()->monthlyAttendanceRows($month),
+            'formattedAttendanceRecords' => $request->user()->monthlyAttendanceRows($month),
         ]);
     }
 
@@ -30,11 +31,12 @@ class AttendanceRecordController extends Controller
         $attendanceRecord->load(['breaks', 'pendingCorrectionRequest.breaks', 'pendingCorrectionRequest.attendanceRecord']);
         $pendingCorrectionRequest = $attendanceRecord->pendingCorrectionRequest;
 
-        return view('user.attendance-detail', [
+        $detail = $pendingCorrectionRequest?->toDetail()
+            ?? $this->restoreDetailInput($request, $attendanceRecord->toDetail());
+
+        return view('user.user-detail', [
             'user' => $request->user(),
-            'attendanceRecord' => $attendanceRecord,
-            'detail' => ($pendingCorrectionRequest ?? $attendanceRecord)->toDetail(),
-            'hasPendingCorrectionRequest' => $pendingCorrectionRequest !== null,
+            'data' => ['id' => $attendanceRecord->id, 'application' => $pendingCorrectionRequest] + $detail,
         ]);
     }
 }

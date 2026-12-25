@@ -27,6 +27,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // 自動登録では使わないパスワード確認のルートも登録されるので、使うルートだけを routes/web.php に書く（D35）
+        Fortify::ignoreRoutes();
+
         // Fortify のコントローラーはルートのミドルウェアより先に作られるので、ガードは受け渡すときのパスで選ぶ（D6）
         $this->app->bind(StatefulGuard::class, fn () => Auth::guard(
             request()->is('admin/*') ? AuthServiceProvider::GUARD_ADMIN : AuthServiceProvider::GUARD_WEB
@@ -49,7 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         Fortify::loginView(function (Request $request) {
-            return view($request->is('admin/login') ? 'admin.login' : 'user.login');
+            return view($request->is('admin/login') ? 'admin.admin-login' : 'user.user-login');
         });
 
         Fortify::authenticateUsing(function (Request $request) {
@@ -60,7 +63,7 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             // 管理者のログイン画面は管理者だけを通す（D22）。一般ユーザーのログイン画面は管理者も通す（D24）
-            if ($request->is('admin/login') && ! $user->is_admin) {
+            if ($request->is('admin/login') && ! $user->admin_status) {
                 return null;
             }
 

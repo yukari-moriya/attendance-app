@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('css')
-    @vite('resources/css/user/attendance-detail.css')
+    @vite('resources/css/user/user-detail.css')
 @endsection
 
 @section('content')
@@ -9,15 +9,16 @@
         <div class="detail__header">
             <h1 class="content__header--item">勤怠詳細</h1>
         </div>
-        <form class="form" action="{{ url('/attendance/detail/' . $attendanceRecord['id']) }}" method="post">
+        <form class="form" action="{{ url('/attendance/' . $data['id']) }}" method="post">
             @csrf
 
-            @if (! $hasPendingCorrectionRequest)
+            @if (is_null($data['application']))
+                {{-- 承認待ちが無い場合：修正フォーム --}}
                 <div class="form__content">
                     <div class="form__group">
                         <label class="form__header" for="name">名前</label>
                         <div class="form__input-group">
-                            <input class="form__input form__input--name" id="name" type="text" value="{{ $user->name }}"
+                            <input class="form__input form__input--name" id="name" type="text" name="name" value="{{ $user->name }}"
                                 readonly>
                         </div>
                     </div>
@@ -26,57 +27,68 @@
                         <label class="form__header">日付</label>
                         <div class="form__input-group">
                             {{-- 日付は表示のみ（修正不可）。名前欄と同様に枠線（border）を外す --}}
-                            <input class="form__input form__input--date" type="text" value="{{ $detail['year'] }}" readonly>
-                            <input class="form__input form__input--date" type="text" value="{{ $detail['date'] }}" readonly>
+                            <input class="form__input form__input--date" type="text" value="{{ $data['year'] }}" readonly>
+                            <input class="form__input form__input--date" type="text" name="new_date" value="{{ $data['date'] }}" readonly>
                         </div>
                     </div>
 
                     <div class="form__group">
-                        <label class="form__header" for="clock_in_at">出勤・退勤</label>
+                        <label class="form__header" for="new_clock_in">出勤・退勤</label>
                         <div class="form__input-group">
-                            <input class="form__input" id="clock_in_at" type="text" name="clock_in_at" value="{{ old('clock_in_at', $detail['clock_in_at']) }}">
+                            <input class="form__input" id="new_clock_in" type="text" name="new_clock_in" value="{{ $data['clock_in'] }}">
                             <p>〜</p>
-                            <input class="form__input" type="text" name="clock_out_at" value="{{ old('clock_out_at', $detail['clock_out_at']) }}">
+                            <input class="form__input" type="text" name="new_clock_out" value="{{ $data['clock_out'] }}">
                         </div>
                     </div>
 
                     <div class="error-message">
                         <div></div>
                         <div class="error-message__item">
-                            {{ $errors->first('clock_in_at') ?: $errors->first('clock_out_at') }}
+                            @error('new_clock_in') {{ $message }} @enderror
+                            @error('new_clock_out') {{ $message }} @enderror
                         </div>
                     </div>
 
-                    {{-- 休憩は「休憩」「休憩2」…とセクション分け表示。エラーは各行の入力欄の直下に個別表示する。
-                         エラーのあとは送った行（空の行を含む）を出し直す。最初は今ある休憩の末尾に、新しい休憩を追加できる空欄を1つ用意する --}}
-                    @php
-                        $breaks = old('breaks', array_merge($detail['breaks'], [['started_at' => null, 'ended_at' => null]]));
-                    @endphp
-                    @foreach($breaks as $index => $break)
+                    {{-- 休憩は「休憩」「休憩2」…とセクション分け表示。エラーは各行の入力欄の直下に個別表示する --}}
+                    @foreach($data['breaks'] as $index => $break)
                         <div class="form__group">
                             <label class="form__header">{{ $index === 0 ? '休憩' : '休憩' . ($index + 1) }}</label>
                             <div class="form__input-group">
-                                <input class="form__input" type="text" name="breaks[{{ $index }}][started_at]" value="{{ $break['started_at'] }}">
+                                <input class="form__input" type="text" name="new_break_in[{{ $index }}]" value="{{ $break['break_in'] }}">
                                 <p>〜</p>
-                                <input class="form__input" type="text" name="breaks[{{ $index }}][ended_at]" value="{{ $break['ended_at'] }}">
+                                <input class="form__input" type="text" name="new_break_out[{{ $index }}]" value="{{ $break['break_out'] }}">
                             </div>
                         </div>
                         <div class="error-message">
                             <div></div>
                             <div class="error-message__item">
-                                @if ($errors->has('breaks.' . $index . '.started_at'))
-                                    <p>{{ $errors->first('breaks.' . $index . '.started_at') }}</p>
-                                @elseif ($errors->has('breaks.' . $index . '.ended_at'))
-                                    <p>{{ $errors->first('breaks.' . $index . '.ended_at') }}</p>
-                                @endif
+                                @error('new_break_in.' . $index)<p>{{ $message }}</p>@enderror
+                                @error('new_break_out.' . $index)<p>{{ $message }}</p>@enderror
                             </div>
                         </div>
                     @endforeach
+                    {{-- 新しい休憩を追加できるよう末尾に空欄を1つ用意 --}}
+                    @php $newBreakIndex = count($data['breaks']); @endphp
+                    <div class="form__group">
+                        <label class="form__header">{{ $newBreakIndex === 0 ? '休憩' : '休憩' . ($newBreakIndex + 1) }}</label>
+                        <div class="form__input-group">
+                            <input class="form__input" type="text" name="new_break_in[{{ $newBreakIndex }}]" value="">
+                            <p>〜</p>
+                            <input class="form__input" type="text" name="new_break_out[{{ $newBreakIndex }}]" value="">
+                        </div>
+                    </div>
+                    <div class="error-message">
+                        <div></div>
+                        <div class="error-message__item">
+                            @error('new_break_in.' . $newBreakIndex)<p>{{ $message }}</p>@enderror
+                            @error('new_break_out.' . $newBreakIndex)<p>{{ $message }}</p>@enderror
+                        </div>
+                    </div>
 
                     <div class="form__group">
                         <label class="form__header" for="comment">備考</label>
                         <div class="form__input-group">
-                            <input class="form__textarea" id="comment" name="comment" value="{{ old('comment', $detail['comment']) }}">
+                            <input class="form__textarea" id="comment" name="comment" value="{{ $data['comment'] }}">
                         </div>
                     </div>
 
@@ -93,6 +105,7 @@
                 </div>
 
             @else
+                {{-- 承認待ちあり：閲覧のみ --}}
                 <div class="form__content">
                     <div class="form__group">
                         <label class="form__header">名前</label>
@@ -105,30 +118,30 @@
                     <div class="form__group">
                         <label class="form__header">日付</label>
                         <div class="form__input-group">
-                            <input class="form__input readonly" type="text" value="{{ $detail['year'] }}" readonly>
-                            <input class="form__input readonly" type="text" value="{{ $detail['date'] }}" readonly>
+                            <input class="form__input readonly" type="text" value="{{ $data['year'] }}" readonly>
+                            <input class="form__input readonly" type="text" value="{{ $data['date'] }}" readonly>
                         </div>
                     </div>
 
                     <div class="form__group">
                         <label class="form__header">出勤・退勤</label>
                         <div class="form__input-group">
-                            <input class="form__input readonly" type="text" value="{{ $detail['clock_in_at'] }}" readonly>
+                            <input class="form__input readonly" type="text" value="{{ $data['clock_in'] }}" readonly>
                             <p>〜</p>
-                            <input class="form__input readonly" type="text" value="{{ $detail['clock_out_at'] }}" readonly>
+                            <input class="form__input readonly" type="text" value="{{ $data['clock_out'] }}" readonly>
                         </div>
                     </div>
 
                     {{-- 休憩は「休憩」「休憩2」「休憩3」…とセクションを分けて表示 --}}
-                    @foreach($detail['breaks'] as $index => $break)
+                    @foreach($data['breaks'] as $index => $break)
                         <div class="form__group">
                             <label class="form__header">{{ $index === 0 ? '休憩' : '休憩' . ($index + 1) }}</label>
                             <div class="form__input-group">
-                                <input class="form__input readonly" type="text"
-                                    value="{{ $break['started_at'] }}" readonly>
+                                <input class="form__input readonly" type="text" name="new_break_in[]"
+                                    value="{{ $break['break_in'] }}" readonly>
                                 <p>〜</p>
-                                <input class="form__input readonly" type="text"
-                                    value="{{ $break['ended_at'] }}" readonly>
+                                <input class="form__input readonly" type="text" name="new_break_out[]"
+                                    value="{{ $break['break_out'] }}" readonly>
                             </div>
                         </div>
                     @endforeach
@@ -136,14 +149,14 @@
                     <div class="form__group">
                         <label class="form__header">備考</label>
                         <div class="form__input-group">
-                            <input class="form__textarea readonly" value="{{ $detail['comment'] }}"
-                                readonly>
+                            <input class="form__textarea readonly" name="comment" value="{{ $data['comment'] }}"
+                                readonly></input>
                         </div>
                     </div>
                 </div>
 
                 <div class="form__button">
-                    <p class="readonly-message">承認待ちのため修正はできません。</p>
+                    <p class="readonly-message">承認待ちのため修正できません</p>
                 </div>
             @endif
 

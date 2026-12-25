@@ -60,7 +60,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
-        'is_admin' => 'boolean',
+        'admin_status' => 'boolean',
     ];
 
     public function attendanceRecords(): HasMany
@@ -98,14 +98,12 @@ class User extends Authenticatable
         return self::ATTENDANCE_STATUS_WORKING;
     }
 
-    public function attendanceStatusLabel(): string
+    /**
+     * 提供 Blade が読む名前（D15）
+     */
+    public function getAttendanceStatusAttribute(): string
     {
         return self::ATTENDANCE_STATUS_LABELS[$this->attendanceStatus()];
-    }
-
-    public function hasClockedOutToday(): bool
-    {
-        return $this->attendanceStatus() === self::ATTENDANCE_STATUS_CLOCKED_OUT;
     }
 
     public function monthlyAttendanceRows(CarbonImmutable $month): Collection
@@ -119,7 +117,7 @@ class User extends Authenticatable
         return collect(range(1, $month->daysInMonth))->map(function (int $day) use ($month, $attendanceRecords) {
             $date = $month->day($day);
             $attendanceRow = $attendanceRecords->get($date->toDateString())?->toListRow()
-                ?? array_fill_keys(['id', 'clock_in_at', 'clock_out_at', 'total_break_time', 'total_time'], null);
+                ?? array_fill_keys(['id', 'clock_in', 'clock_out', 'total_break_time', 'total_time'], null);
 
             return ['date' => $date->isoFormat('MM/DD(ddd)')] + $attendanceRow;
         });

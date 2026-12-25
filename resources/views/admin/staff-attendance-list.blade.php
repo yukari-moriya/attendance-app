@@ -10,9 +10,9 @@
         <h1 class="content__header--item">{{ $user->name }}さんの勤怠</h1>
     </div>
     <div class="content__menu">
-        <a class="previous-month" href="?month={{ $previousMonth }}">前月</a>
-        <p class="current-month">{{ $month->format('Y/m') }}</p>
-        <a class="next-month" href="?month={{ $nextMonth }}">翌月</a>
+        <a class="previous-month" href="?date={{ $previousMonth }}">前月</a>
+        <p class="current-month">{{ $date->format('Y/m') }}</p>
+        <a class="next-month" href="?date={{ $nextMonth }}">翌月</a>
     </div>
     <table class="table">
         <tr class="table__row">
@@ -35,26 +35,26 @@
                 <p class="table__header--item">詳細</p>
             </th>
         </tr>
-        @foreach ($attendanceRows as $attendanceRow)
+        @foreach ($formattedAttendanceRecords as $attendanceRecords)
         <tr class="table__row">
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRow['date'] }}</p>
+                <p class="table__description--item">{{ $attendanceRecords['date'] }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRow['clock_in_at'] }}</p>
+                <p class="table__description--item">{{ $attendanceRecords['clock_in'] }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRow['clock_out_at'] }}</p>
+                <p class="table__description--item">{{ $attendanceRecords['clock_out'] }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRow['total_break_time'] ? \Carbon\Carbon::parse($attendanceRow['total_break_time'])->format('G:i') : '' }}</p>
+                <p class="table__description--item">{{ $attendanceRecords['total_break_time'] ? \Carbon\Carbon::parse($attendanceRecords['total_break_time'])->format('G:i') : '' }}</p>
             </td>
             <td class="table__description">
-                <p class="table__description--item">{{ $attendanceRow['total_time'] ? \Carbon\Carbon::parse($attendanceRow['total_time'])->format('G:i') : '' }}</p>
+                <p class="table__description--item">{{ $attendanceRecords['total_time'] ? \Carbon\Carbon::parse($attendanceRecords['total_time'])->format('G:i') : '' }}</p>
             </td>
             <td class="table__description">
-                @if (!empty($attendanceRow['id']))
-                <a class="table__item--detail-link" href="{{ url('/admin/attendance/' . $attendanceRow['id']) }}">詳細</a>
+                @if (!empty($attendanceRecords['id']))
+                <a class="table__item--detail-link" href="{{ url('/attendance/' . $attendanceRecords['id']) }}">詳細</a>
                 @endif
             </td>
         </tr>
@@ -62,9 +62,9 @@
     </table>
     <div class="csv-button">
         <form action="/export" method="post">
-            @csrf
+        @csrf
             <input type="hidden" name="user_id" value="{{ $user->id }}">
-            <input type="hidden" name="year_month" value="{{ $month->format('Y-m') }}">
+            <input type="hidden" name="year_month" value="{{ $date->format('Y-m') }}">
             <input class="csv-button__submit" type="submit" value="CSV出力">
         </form>
     </div>

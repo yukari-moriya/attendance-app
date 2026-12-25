@@ -56,7 +56,7 @@ class RegisterTest extends TestCase
         $this->assertDatabaseHas('users', [
             'name' => '山田 太郎',
             'email' => 'taro@example.com',
-            'is_admin' => false,
+            'admin_status' => false,
         ]);
         $response->assertRedirect('/attendance');
     }

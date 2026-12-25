@@ -49,9 +49,9 @@ class AttendanceListTest extends TestCase
 
         $response = $this->actingAs($user)->get('/attendance/list');
 
-        $response->assertSee('?month=2026-11', false);
+        $response->assertSee('?date=2026-11', false);
 
-        $response = $this->get('/attendance/list?month=2026-11');
+        $response = $this->get('/attendance/list?date=2026-11');
 
         $response->assertSee('2026/11');
         $response->assertSeeInOrder(['11/16(月)', '09:00', '11/17(火)']);
@@ -61,9 +61,9 @@ class AttendanceListTest extends TestCase
     {
         $response = $this->actingAs(User::factory()->create())->get('/attendance/list');
 
-        $response->assertSee('?month=2027-01', false);
+        $response->assertSee('?date=2027-01', false);
 
-        $response = $this->get('/attendance/list?month=2027-01');
+        $response = $this->get('/attendance/list?date=2027-01');
 
         $response->assertSee('2027/01');
         $response->assertSeeInOrder(['01/01(金)', '01/31(日)']);
@@ -73,13 +73,13 @@ class AttendanceListTest extends TestCase
     {
         $user = User::factory()->create();
         $attendanceRecord = $this->createAttendanceRecord($user, '2026-12-16');
-        $detailUrl = '/attendance/detail/'.$attendanceRecord->id;
+        $detailUrl = '/attendance/'.$attendanceRecord->id;
 
         $response = $this->actingAs($user)->get('/attendance/list');
 
-        $response->assertSee($detailUrl, false);
+        $response->assertSee($detailUrl.'"', false);
 
-        $response = $this->get($detailUrl);
+        $response = $this->followingRedirects()->get($detailUrl);
 
         $response->assertSee('12月16日');
     }
