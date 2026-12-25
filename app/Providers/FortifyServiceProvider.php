@@ -63,7 +63,7 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             // 管理者のログイン画面は管理者だけを通す（D22）。一般ユーザーのログイン画面は管理者も通す（D24）
-            if ($request->is('admin/login') && ! $user->is_admin) {
+            if ($request->is('admin/login') && ! $user->admin_status) {
                 return null;
             }
 

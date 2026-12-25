@@ -41,7 +41,7 @@ erDiagram
         varchar(255) email UK
         timestamp email_verified_at
         varchar(255) password
-        tinyint(1) is_admin
+        tinyint(1) admin_status
         varchar(100) remember_token
         timestamp created_at
         timestamp updated_at
