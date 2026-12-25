@@ -128,12 +128,12 @@ class CorrectionRequestTest extends TestCase
         $user = User::factory()->create();
         $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
         $this->submitCorrectionRequest($user, $attendanceRecord);
-        $detailUrl = '/attendance/detail/'.$attendanceRecord->id;
+        $detailUrl = '/application/'.CorrectionRequest::sole()->id;
 
-        $this->actingAs($user)->get('/stamp_correction_request/list')->assertSee($detailUrl);
-        $response = $this->actingAs($user)->get($detailUrl);
+        $this->actingAs($user)->get('/stamp_correction_request/list')->assertSee($detailUrl.'"', false);
+        $response = $this->actingAs($user)->followingRedirects()->get($detailUrl);
 
-        $response->assertSee('承認待ちのため修正はできません。');
+        $response->assertSee('承認待ちのため修正できません');
     }
 
     public function testForbidsRequestingCorrectionOfOtherUsersAttendanceRecord(): void

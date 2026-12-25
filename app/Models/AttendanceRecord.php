@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceRecord extends Model
@@ -119,17 +120,17 @@ class AttendanceRecord extends Model
         });
     }
 
-    /**
-     * 提供 Blade が読む名前（D15）
-     */
+    // ここから続く get...Attribute() は、提供 Blade が読む名前のためのもの（D15）
+    public function getDateAttribute(): Carbon
+    {
+        return $this->worked_on;
+    }
+
     public function getClockInAttribute(): string
     {
         return $this->clock_in_at;
     }
 
-    /**
-     * 提供 Blade が読む名前（D15）
-     */
     public function getClockOutAttribute(): ?string
     {
         return $this->clock_out_at;

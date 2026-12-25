@@ -25,6 +25,6 @@ abstract class TestCase extends BaseTestCase
      */
     protected function splitCorrectionRequestTabs(string $html): array
     {
-        return explode('tab__content--approved', $html, 2);
+        return explode('id="content2"', $html, 2);
     }
 }

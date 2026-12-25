@@ -15,8 +15,8 @@ class CorrectionRequestController extends Controller
     public function list(Request $request): View
     {
         if (AuthServiceProvider::findLoggedInGuard() === AuthServiceProvider::GUARD_ADMIN) {
-            return view('admin.correction-request-list', [
-                'correctionRequests' => CorrectionRequest::with('attendanceRecord.user')
+            return view('admin.admin-application-list', [
+                'applications' => CorrectionRequest::with('attendanceRecord.user')
                     ->orderByRequestedAt()
                     ->get(),
             ]);
@@ -24,12 +24,13 @@ class CorrectionRequestController extends Controller
 
         $user = $request->user();
 
-        return view('user.correction-request-list', [
+        return view('user.user-application-list', [
             'user' => $user,
-            'correctionRequests' => $user->correctionRequests()
+            'formattedApplications' => $user->correctionRequests()
                 ->with('attendanceRecord')
                 ->orderByRequestedAt()
-                ->get(),
+                ->get()
+                ->map(fn (CorrectionRequest $correctionRequest) => $correctionRequest->toListRow()),
         ]);
     }
 
