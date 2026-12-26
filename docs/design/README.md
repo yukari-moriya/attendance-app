@@ -127,6 +127,10 @@
 | | `config/fortify.php` | `features` に `emailVerification()` を足す | 変更 |
 | | `lang/ja.json` | メールとエラー画面の文言（[validation.md](validation.md) の「日本語化」） | 変更 |
 | | `tests/Feature/EmailVerificationTest.php`、`RegisterTest.php` | ID 16 と、会員登録のあとの移動先（[testing.md](testing.md)） | 新規・変更 |
+| CSV 出力 | `routes/web.php` | `/export` のルート | 変更 |
+| | `app/Http/Controllers/Admin/StaffAttendanceController.php` | 月次の勤怠を CSV で返す（`exportMonthly()`） | 変更 |
+| | `app/Http/Requests/StaffAttendanceExportRequest.php` | [validation.md](validation.md) の「CSV 出力」 | 新規 |
+| | `tests/Feature/Admin/StaffAttendanceExportTest.php` | [testing.md](testing.md) の「CSV 出力」 | 新規 |
 
 ### 依存の向き
 

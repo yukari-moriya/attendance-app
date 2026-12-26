@@ -12,6 +12,7 @@
 | `LoginRequest` | PG02・PG07 ログイン | Fortify の `LoginRequest` を継承する。`FortifyServiceProvider` で Fortify の `LoginRequest` と差し替える（D5） |
 | `StampRequest` | PG03 打刻 | `StampController@store` の引数で受け取る |
 | `AttendanceDetailRequest` | PG05 修正申請、PG09 直接修正 | 2つの送信で同じ検証を使う（FN029 と FN039 は同じ内容）。コントローラーの引数で受け取る |
+| `StaffAttendanceExportRequest` | PG11 CSV 出力（応用） | `Admin\StaffAttendanceController@exportMonthly` の引数で受け取る |
 
 - 仕様で決まっている文言は、各 FormRequest の `messages()` に書く。
 - `authorize()` は `true` を返す。役割はミドルウェアで、本人の勤怠かどうかは `AttendanceRecordPolicy` で確かめる（[screens.md](screens.md) の「認証と権限」）。
@@ -81,6 +82,16 @@ PG02 と PG07 で同じ検証を使う（FN009 と FN016 は同じ内容）。
 - 開始・終了とも空欄の休憩の行は、検証の前に `prepareForValidation()` で取り除く（FN026・D29）。取り除くときに行の番号を詰めない。エラーを、送った行と同じ行に出すため。
 - 検証を通った値は、`AttendanceDetailRequest` のメソッドで、カラムの名前にして返す。`attendanceAttributes()` は `clock_in_at`・`clock_out_at`・`comment` を、`breakRows()` は `started_at`・`ended_at` の組の配列を返す（D15）。
 - 備考の255文字の上限は、FN029・FN039 に文言がない。DB のカラムの長さに合わせて足す。
+
+## CSV 出力（StaffAttendanceExportRequest）
+
+| 項目 | フォームの名前 | ルール |
+|---|---|---|
+| ユーザー | `user_id` | `required`、`integer`、`exists:users,id` |
+| 年月 | `year_month` | `required`、`date_format:Y-m` |
+
+- どちらも画面の隠し項目なので、ボタンから送る限りエラーにならない。値を書き換えて送ったときは、CSV を返さずに PG11 へ戻す。提供 Blade にはメッセージを出す場所がないので、文言は決めない。
+- 月の形式が正しくないとき、月次一覧のように今月に置き換えることはしない。違う月のファイルを、気づかずに渡してしまうため。
 
 ## エラー時の動作
 

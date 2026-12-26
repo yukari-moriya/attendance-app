@@ -33,6 +33,7 @@
 | | POST | `/admin/attendance/{attendanceRecord}` | `Admin\AttendanceRecordController@update` | `auth:admin` | `admin.attendance-records.update` |
 | PG10 スタッフ一覧 | GET | `/admin/staff/list` | `Admin\StaffController@list` | `auth:admin` | `admin.staff.list` |
 | PG11 スタッフ別勤怠一覧 | GET | `/admin/attendance/staff/{user}` | `Admin\StaffAttendanceController@listMonthly` | `auth:admin` | `admin.staff-attendance.list-monthly` |
+| | POST | `/export` | `Admin\StaffAttendanceController@exportMonthly` | `auth:admin` | `admin.staff-attendance.export-monthly` |
 | PG13 修正申請承認 | GET | `/stamp_correction_request/approve/{correctionRequest}` | `Admin\CorrectionApprovalController@show` | `auth:admin` | `admin.correction-requests.show` |
 | | POST | `/stamp_correction_request/approve/{correctionRequest}` | `Admin\CorrectionApprovalController@approve` | `auth:admin` | `admin.correction-requests.approve` |
 
@@ -94,6 +95,7 @@ flowchart LR
 | 打刻 | PG03 | PG03（何も記録しない。D17） |
 | 修正申請 | PG05（承認待ちの表示になる） | PG05 にエラーを出す |
 | 直接修正 | PG09 | PG09 にエラーを出す |
+| CSV 出力 | CSV をダウンロードする（画面は PG11 のまま） | PG11 に戻す（メッセージは出さない） |
 | 承認 | PG13（「承認済み」の表示になる） | PG13（何も変えない。D17） |
 | ログアウト | `/logout` は PG02、`/admin/logout` は PG07 | — |
 
@@ -137,12 +139,24 @@ flowchart LR
 | | `Admin\AttendanceRecordController@update` | `AttendanceDetailRequest` で検証し、`updateWithBreaks()` で勤怠と休憩を書き換える |
 | PG10 | `Admin\StaffController@list` | 管理者を含む全ユーザーを、ユーザー ID の順に読む（D25） |
 | PG11 | `Admin\StaffAttendanceController@listMonthly` | 選んだユーザー（管理者を含む。D25）の、表示月の勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
+| | `Admin\StaffAttendanceController@exportMonthly` | `StaffAttendanceExportRequest` で検証し、選んだユーザーの選んだ月の `User::monthlyAttendanceRows()` を CSV で返す（FN045）。形式は次の「CSV 出力」のとおり |
 | PG13 | `Admin\CorrectionApprovalController@show` | 申請を、勤怠と休憩と一緒に読む（提供 Blade が申請のモデルを直接使う） |
 | | `Admin\CorrectionApprovalController@approve` | 承認待ちなら `approve()` を呼ぶ。承認済みなら何もしない（D17） |
 | —（転送） | `AttendanceDetailRedirectController` | 画面設計のパスへ転送するだけ（「ルーティング」） |
 
 - 一覧と詳細では、使うリレーションを `with()` で先に読む（D13）。
 - 「自分の勤怠か」は、`AttendanceRecordPolicy` で確かめる（D10）。PG05 の表示（`view`）はコントローラーで `$this->authorize()` を呼び、申請の送信（`requestCorrection`）はルートの `can` ミドルウェアで確かめる。
+
+### CSV 出力（FN045）
+
+形式は仕様にないので、確認事項 C1 の想定で作る。
+
+| 項目 | 内容 |
+|---|---|
+| 1行目 | 日付、出勤、退勤、休憩、合計（PG11 の表と同じ。「詳細」は除く） |
+| 2行目から | 表示月の1日から末日まで。値の形は PG11 と同じ。勤怠がない日は、日付以外を空にする |
+| 文字コード | BOM 付き UTF-8（Excel で開いても文字化けしないようにするため）。改行は CRLF |
+| ファイル名 | `attendance_ユーザーID_年-月.csv`（例: `attendance_1_2026-12.csv`） |
 
 ## Blade に渡す変数
 
@@ -198,7 +212,7 @@ flowchart LR
 
 ## 応用の画面
 
-- ヘッダーの「レポート」（マイ勤怠レポート）と、スタッフ別勤怠一覧の「CSV出力」は応用の機能。提供 Blade に入っているので、基本のあいだも残す。応用に着手するまでは、リンク先・送信先のルートがない。
+- ヘッダーの「レポート」（マイ勤怠レポート）は応用の機能。提供 Blade に入っているので、基本のあいだも残す。応用に着手するまでは、リンク先のルートがない。
 - 応用で足すルートと画面は、応用に着手するときにこの文書へ足す（D2）。
 
 ## 提供 Blade の名前との対応
@@ -270,3 +284,4 @@ flowchart LR
 | 26 | PG07 | No.25 のログインのまま PG07 を開く。ログアウトしてから、PG07 から user3 でログインする | PG07 を開くと PG03 に移る。ログインし直すと PG08 に移る（D26） |
 | 27 | メール認証誘導 | No.2 のあと「認証はこちらから」を押し、届いたメールのリンクを開く | Mailpit が開く。リンクから PG03 に移り、「勤務外」が出る（FN011・FN005） |
 | 28 | メール認証誘導 | 別の人を登録し、認証しないまま Cookie を消して、PG02 からログインする。`/attendance/list` を開く。「認証メールを再送する」を押す | ログインしても、`/attendance/list` を開いても、メール認証誘導画面に移る（D38）。再送のメッセージが出て、メールがもう1通届く（FN011・FN012） |
+| 29 | PG11 | 前月に移り、「CSV出力」を押す。ファイルを開く | 前月の CSV がダウンロードされ、文字化けせず、画面の表と同じ内容が並ぶ（FN045） |
