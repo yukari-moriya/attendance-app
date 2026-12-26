@@ -14,14 +14,17 @@
 | PG02 ログイン | GET | `/login` | Fortify の `AuthenticatedSessionController@create` | `guest` | `login` |
 | | POST | `/login` | Fortify の `AuthenticatedSessionController@store` | `guest` | — |
 | — | POST | `/logout` | Fortify の `AuthenticatedSessionController@destroy` | `auth:web` | `logout` |
-| PG03 勤怠登録 | GET | `/attendance` | `StampController@show` | `auth:web` | `stamp.show` |
-| | POST | `/attendance` | `StampController@store` | `auth:web` | `stamp.store` |
-| PG04 勤怠一覧 | GET | `/attendance/list` | `AttendanceRecordController@listMonthly` | `auth:web` | `attendance-records.list-monthly` |
-| PG05 勤怠詳細 | GET | `/attendance/detail/{attendanceRecord}` | `AttendanceRecordController@show` | `auth:web` | `attendance-records.show` |
-| | POST | `/attendance/detail/{attendanceRecord}` | `CorrectionRequestController@store` | `auth:web`、`can:requestCorrection,attendanceRecord` | `correction-requests.store` |
-| PG06・PG12 申請一覧 | GET | `/stamp_correction_request/list` | `CorrectionRequestController@list` | `auth:admin,web` | `correction-requests.list` |
-| —（転送） | GET・POST | `/attendance/{attendanceRecord}` | `AttendanceDetailRedirectController@redirectToDetail` | `auth:admin,web` | `attendance-records.redirect` |
-| —（転送） | GET | `/application/{correctionRequest}` | `AttendanceDetailRedirectController@redirectFromCorrectionRequest` | `auth:web` | `correction-requests.redirect` |
+| —（メール認証誘導） | GET | `/email/verify` | Fortify の `EmailVerificationPromptController` | `auth:web` | `verification.notice` |
+| —（メール認証） | GET | `/email/verify/{id}/{hash}` | Fortify の `VerifyEmailController` | `auth:web`、`signed`、`throttle:6,1` | `verification.verify` |
+| —（認証メールの再送） | POST | `/email/verification-notification` | Fortify の `EmailVerificationNotificationController@store` | `auth:web`、`throttle:6,1` | `verification.send` |
+| PG03 勤怠登録 | GET | `/attendance` | `StampController@show` | `auth:web`、`verified` | `stamp.show` |
+| | POST | `/attendance` | `StampController@store` | `auth:web`、`verified` | `stamp.store` |
+| PG04 勤怠一覧 | GET | `/attendance/list` | `AttendanceRecordController@listMonthly` | `auth:web`、`verified` | `attendance-records.list-monthly` |
+| PG05 勤怠詳細 | GET | `/attendance/detail/{attendanceRecord}` | `AttendanceRecordController@show` | `auth:web`、`verified` | `attendance-records.show` |
+| | POST | `/attendance/detail/{attendanceRecord}` | `CorrectionRequestController@store` | `auth:web`、`verified`、`can:requestCorrection,attendanceRecord` | `correction-requests.store` |
+| PG06・PG12 申請一覧 | GET | `/stamp_correction_request/list` | `CorrectionRequestController@list` | `auth:admin,web`、`verified` | `correction-requests.list` |
+| —（転送） | GET・POST | `/attendance/{attendanceRecord}` | `AttendanceDetailRedirectController@redirectToDetail` | `auth:admin,web`、`verified` | `attendance-records.redirect` |
+| —（転送） | GET | `/application/{correctionRequest}` | `AttendanceDetailRedirectController@redirectFromCorrectionRequest` | `auth:web`、`verified` | `correction-requests.redirect` |
 | PG07 管理者ログイン | GET | `/admin/login` | Fortify の `AuthenticatedSessionController@create` | `guest` | `admin.login` |
 | | POST | `/admin/login` | Fortify の `AuthenticatedSessionController@store` | `guest` | — |
 | — | POST | `/admin/logout` | Fortify の `AuthenticatedSessionController@destroy` | `auth:admin` | `admin.logout` |
@@ -39,7 +42,7 @@
   - `/attendance/{attendanceRecord}`: PG04・PG08・PG11 の「詳細」のリンク先と、PG05・PG09 のフォームの送信先。`web` でログインしていれば PG05 の、`admin` なら PG09 のパスへ移す。同時に両方へログインすることはない（D26）ので、行き先は1つに決まる。
   - `/application/{correctionRequest}`: PG06 の「詳細」のリンク先。その申請の勤怠の PG05 へ移す。
   - どちらも 307 で転送する。302 では、POST の送信が GET に変わり、入力した内容が失われるため。本人の勤怠かどうかなどの権限は、転送先のルートで確かめる。
-- 会員登録・ログイン・ログアウト（管理者を含む）は、Fortify のコントローラーを指すルートを `routes/web.php` に書く（D6・D35）。Fortify のルートの自動登録は、`FortifyServiceProvider` の `Fortify::ignoreRoutes()` で止める。応用のメール認証のルートも、同じように `routes/web.php` に足す。`/login` と `/admin/login` の POST には、ログインの回数制限（`throttle:login`）を付ける。Fortify のコントローラーが使うガードは、`FortifyServiceProvider` で、パスが `admin/*` なら `admin`、ほかは `web` にする（D6）。Fortify は `config/fortify.php` の `guard` に書いたガードしか使わない。また、コントローラーはルートのミドルウェアより先に作られるので、ミドルウェアではガードを切り替えられないため。
+- 会員登録・ログイン・ログアウト（管理者を含む）は、Fortify のコントローラーを指すルートを `routes/web.php` に書く（D6・D35）。Fortify のルートの自動登録は、`FortifyServiceProvider` の `Fortify::ignoreRoutes()` で止める。メール認証のルートも、同じように書く。`/login` と `/admin/login` の POST には、ログインの回数制限（`throttle:login`）を付ける。Fortify のコントローラーが使うガードは、`FortifyServiceProvider` で、パスが `admin/*` なら `admin`、ほかは `web` にする（D6）。Fortify は `config/fortify.php` の `guard` に書いたガードしか使わない。また、コントローラーはルートのミドルウェアより先に作られるので、ミドルウェアではガードを切り替えられないため。
 - `stamp.store`・`correction-requests.store`・`admin.correction-requests.approve` には `->block()` を付ける。同じセッションからの送信を順番に処理し、ダブルクリックの2つの送信が、同時に確認を通らないようにするため（D17）。確認は、打刻なら `StampRequest` の確認、修正申請なら承認待ちの申請がないことの確認、承認なら申請が承認待ちであることの確認。ロックを使えるキャッシュドライバーが要る（初期値の `file` は使える）。
 - 月次一覧は `?date=2026-12`、日次一覧は `?date=2026-12-16` で表示する期間を受け取る（提供 Blade の「前月」「前日」などのリンクのとおり）。形式が正しくないときは、今月・今日を出す。
 - 管理者の直接修正は、提供 Blade のフォームのとおり POST で受ける。
@@ -49,10 +52,13 @@
 ```mermaid
 flowchart LR
     subgraph 一般ユーザー
-        PG01[PG01 会員登録] -->|登録する| PG03
+        PG01[PG01 会員登録] -->|登録する| VERIFY[メール認証誘導]
+        VERIFY -->|認証はこちらから| MAIL[Mailpit]
+        MAIL -->|メールのリンク| PG03
         PG01 -->|ログインはこちら| PG02
         PG02[PG02 ログイン] -->|会員登録はこちら| PG01
         PG02 -->|ログインする| PG03[PG03 勤怠登録]
+        PG02 -->|未認証でログインする| VERIFY
         PG04[PG04 勤怠一覧] -->|詳細| PG05[PG05 勤怠詳細]
         PG06[PG06 申請一覧] -->|詳細| PG05
     end
@@ -82,8 +88,9 @@ flowchart LR
 
 | 送信 | 成功したとき | 失敗したとき |
 |---|---|---|
-| 会員登録 | PG03（FN005） | PG01 にエラーを出す |
-| ログイン | PG02 からは PG03（管理者も。D24）、PG07 からは PG08 | 送ったログイン画面にエラーを出す |
+| 会員登録 | メール認証誘導画面（FN011）。認証が済むと PG03（FN005） | PG01 にエラーを出す |
+| 認証メールの再送 | メール認証誘導画面に「認証メールを再送しました」を出す（FN012） | — |
+| ログイン | PG02 からは PG03（管理者も。D24）。メール認証が済んでいなければ、メール認証誘導画面（FN011）。PG07 からは PG08 | 送ったログイン画面にエラーを出す |
 | 打刻 | PG03 | PG03（何も記録しない。D17） |
 | 修正申請 | PG05（承認待ちの表示になる） | PG05 にエラーを出す |
 | 直接修正 | PG09 | PG09 にエラーを出す |
@@ -105,8 +112,14 @@ flowchart LR
 - `Authenticate` は、ルートが求めるガードでログインしていないときに、もう一方のガードでログインしていれば 403 にする（D22）。どちらでもログインしていなければ、`admin` ガードだけを求めるルートは PG07 へ、ほかは PG02 へ移す。パスではなくガードで決めるので、PG13 も PG07 へ移る。
 - 申請一覧（PG06・PG12）は同じパスを使い、認証ミドルウェアで区別する（画面設計の PG12 の留意点）。ログインしているガードは、ルートの `auth:admin,web` が決める。`CorrectionRequestController@list` は、`admin` でログインしていれば PG12 の、`web` なら PG06 の Blade と申請の範囲を使う。
 - 一般ユーザーの側で（`web` でログインした管理者も）、ほかの人の勤怠の詳細（PG05）を URL で開いたときと、申請を送ったときは 403 にする（D22）。確かめるのは `AttendanceRecordPolicy`（`view`・`requestCorrection`。どちらも本人だけ）。`view` はコントローラーで `$this->authorize()` を呼んで確かめ、`requestCorrection` はルートの `can` ミドルウェアで確かめる。申請の送信は、`AttendanceDetailRequest` の検証がコントローラーの中身より先に走るので、入力が不正でも 403 にするために、検証より先に動くミドルウェアで確かめる。応用では、公開 API のための `update`・`delete` を足す（FN067）。
-- Fortify は会員登録だけを使い、パスワードのリセット、プロフィールの更新、2段階認証は使わない（`config/fortify.php` の `features`）。メール認証は応用で足す。
-- ログイン後・ログアウト後の移動先は、Fortify の `LoginResponse`・`LogoutResponse` を差し替えて、ログイン画面（ガード）で分ける。会員登録のあとは PG03 へ移す（`config/fortify.php` の `home` を `/attendance` にする）。
+- Fortify は会員登録とメール認証だけを使い、パスワードのリセット、プロフィールの更新、2段階認証は使わない（`config/fortify.php` の `features`）。
+- ログイン後・ログアウト後の移動先は、Fortify の `LoginResponse`・`LogoutResponse` を差し替えて、ログイン画面（ガード）で分ける。
+- 会員登録ではメール認証を行う（FN011）。`User` に `MustVerifyEmail` を実装し、`features` に `emailVerification()` を足す。認証が済むまでは、`verified` ミドルウェアが、一般ユーザーの側の画面からメール認証誘導画面（`auth/verify-email`）へ移す（D38）。
+- 次の3つも、Fortify のレスポンスを差し替える。標準のままだと、前に開こうとした画面へ移ることがあり、再送のメッセージの名前も提供 Blade（`session('message')`）と合わないため。
+  - `RegisterResponse`: メール認証誘導画面へ移す
+  - `VerifyEmailResponse`: いつも PG03 へ移す（FN011）
+  - `EmailVerificationNotificationSentResponse`: `message` にメッセージを入れて、メール認証誘導画面へ戻す
+- 認証のリンクは60分で切れる（Laravel の初期値）。切れたときは 403 の画面に理由を出す。ログインしていないブラウザで開くと PG02 へ移るので、ログインしてからリンクを開き直す。
 
 ## 画面ごとの処理
 
@@ -185,7 +198,7 @@ flowchart LR
 
 ## 応用の画面
 
-- ヘッダーの「レポート」（マイ勤怠レポート）、スタッフ別勤怠一覧の「CSV出力」、メール認証誘導画面（`auth/verify-email`）は応用の機能。提供 Blade に入っているので、基本のあいだも残す。応用に着手するまでは、リンク先・送信先のルートがない。
+- ヘッダーの「レポート」（マイ勤怠レポート）と、スタッフ別勤怠一覧の「CSV出力」は応用の機能。提供 Blade に入っているので、基本のあいだも残す。応用に着手するまでは、リンク先・送信先のルートがない。
 - 応用で足すルートと画面は、応用に着手するときにこの文書へ足す（D2）。
 
 ## 提供 Blade の名前との対応
@@ -230,7 +243,7 @@ flowchart LR
 | No | 画面 | 操作 | 確かめること |
 |---|---|---|---|
 | 1 | PG01 | 何も入力せずに登録する | FN003 のメッセージが、項目ごとに出る |
-| 2 | PG01 | 正しく入力して登録する | PG03 に移り、「勤務外」が出る（FN005） |
+| 2 | PG01 | 正しく入力して登録する | メール認証誘導画面に移り、Mailpit に日本語の認証メールが届く（FN011） |
 | 3 | PG01・PG02 | 「ログインはこちら」「会員登録はこちら」を押す | 互いの画面に移る（FN004・FN010） |
 | 4 | PG02 | 未入力、誤ったメールアドレスでログインする | FN009 のメッセージが出る |
 | 5 | PG03 | 開く | 日付と時刻が今と一致する（FN018） |
@@ -255,3 +268,5 @@ flowchart LR
 | 24 | — | 一般ユーザーと管理者でログアウトする | それぞれ PG02、PG07 に移る（FN013・FN017） |
 | 25 | PG02 | user3 でログインし、打刻してから、申請一覧を開く | PG03 に移り、打刻できる。申請一覧は PG06（一般ユーザーのヘッダーで、user3 の申請だけ）が出る（D24） |
 | 26 | PG07 | No.25 のログインのまま PG07 を開く。ログアウトしてから、PG07 から user3 でログインする | PG07 を開くと PG03 に移る。ログインし直すと PG08 に移る（D26） |
+| 27 | メール認証誘導 | No.2 のあと「認証はこちらから」を押し、届いたメールのリンクを開く | Mailpit が開く。リンクから PG03 に移り、「勤務外」が出る（FN011・FN005） |
+| 28 | メール認証誘導 | 別の人を登録し、認証しないまま Cookie を消して、PG02 からログインする。`/attendance/list` を開く。「認証メールを再送する」を押す | ログインしても、`/attendance/list` を開いても、メール認証誘導画面に移る（D38）。再送のメッセージが出て、メールがもう1通届く（FN011・FN012） |

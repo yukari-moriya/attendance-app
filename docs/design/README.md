@@ -114,7 +114,19 @@
 | | `phpunit.xml` | Unit のテストスイートを消す | 変更 |
 | 削除 | Fortify が生成する使わない Action とその登録、2段階認証用マイグレーション、`tests/Unit/ExampleTest.php`、`tests/Feature/ExampleTest.php`、Laravel の初期状態にある使わないファイル（`BroadcastServiceProvider`、`TrustHosts`、`routes/channels.php`、`routes/console.php`）、中身のない `//`、使っていない `use`、コメントアウトしたコード（D12） | | 削除 |
 
-応用要件で足すファイルは、応用に着手するときにこの表へ足す。
+### 作成・変更するファイル（応用要件）
+
+機能ごとの設計を足すときに、この表へ足す。
+
+| 機能 | ファイル | 役割 | 区分 |
+|---|---|---|---|
+| メール認証 | `routes/web.php` | 誘導画面・認証・再送のルートと、`verified` ミドルウェア（D38） | 変更 |
+| | `app/Models/User.php` | `MustVerifyEmail` を実装する | 変更 |
+| | `app/Http/Responses/RegisterResponse.php`、`VerifyEmailResponse.php`、`EmailVerificationNotificationSentResponse.php` | 会員登録・認証・再送のあとの移動先とメッセージ（[screens.md](screens.md) の「認証と権限」） | 新規 |
+| | `app/Providers/FortifyServiceProvider.php` | 誘導画面のビューの指定と、レスポンスの差し替え | 変更 |
+| | `config/fortify.php` | `features` に `emailVerification()` を足す | 変更 |
+| | `lang/ja.json` | メールとエラー画面の文言（[validation.md](validation.md) の「日本語化」） | 変更 |
+| | `tests/Feature/EmailVerificationTest.php`、`RegisterTest.php` | ID 16 と、会員登録のあとの移動先（[testing.md](testing.md)） | 新規・変更 |
 
 ### 依存の向き
 
@@ -167,6 +179,7 @@
 | D35 | Fortify のルートの自動登録は使わず（`Fortify::ignoreRoutes()`）、使うルートだけを `routes/web.php` に書く。処理は、Fortify のコントローラーをそのまま使う | 自動登録では、使わないパスワード確認のルート（`/user/confirm-password` など）が、`config/fortify.php` の設定にかかわらず登録され、開くと 500 になるため。要件にも画面設計にもないルートなので、画面を足すのではなく、登録しない |
 | D36 | 提供 Blade・CSS の見た目が Figma と違うところ（余白、大きさ、列の位置、承認画面（PG13）の空の休憩の行の「〜」など）は、提供のままにする | 提供物は変更しないため（D14） |
 | D37 | 環境は、環境構築手順のとおりに作っても動くようにする。`resources/` を提供リポジトリのもので上書きし、`vite.config.js` を手順 6 の内容に置き換えても、リポジトリの中身と変わらない状態を保つ | クライアントに確認し、環境構築は README ではなく要件の手順で行われるとの回答を得たため |
+| D38 | メール認証が済むまでは、一般ユーザーの側の画面（PG03〜PG06 と転送用のルート）を開けず、メール認証誘導画面へ移す。管理者だけの画面（PG08〜PG11・PG13）では確かめない | 仕様（FN011）にあるのは、会員登録のあとと、未認証でログインしたときの誘導だけだが、Fortify は認証の前にログインした状態にするので、URL を直接開くと認証しないまま使えてしまうため。管理者は会員登録では作れず、ダミーデータの管理者は認証済みのため |
 
 ---
 
