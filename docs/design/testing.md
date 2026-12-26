@@ -2,7 +2,7 @@
 
 [目次に戻る](README.md)
 
-テストケース一覧の ID 1〜15（15 項目・62 件）を、PHPUnit の Feature テストで書く。このほかに、テストケース一覧にないテストとして、押せない打刻（D17）を4件、ほかのユーザーの勤怠の詳細を開けないこと（2件）と修正申請を送れないこと（1件）（D22）を3件、ログインする側で画面を分けること（D22・D24・D26）を5件、出勤・退勤の片方だけが空欄のときの文言（D18）を2件、提供 Blade の送信先からの転送（D16）を2件、エラーのあとも入力した値が残ることを2件、未認証のログインと認証メールの再送（FN011・FN012）を2件、CSV 出力（FN045）を3件、ダミーデータとレポートの予測値が合うことを1件書く。ID 16〜20（応用要件）も、その機能を作る Issue で書く（D11）。テストの一覧は、機能ごとの設計と一緒にこの文書へ足す。
+テストケース一覧の ID 1〜15（15 項目・62 件）を、PHPUnit の Feature テストで書く。このほかに、テストケース一覧にないテストとして、押せない打刻（D17）を4件、ほかのユーザーの勤怠の詳細を開けないこと（2件）と修正申請を送れないこと（1件）（D22）を3件、ログインする側で画面を分けること（D22・D24・D26）を5件、出勤・退勤の片方だけが空欄のときの文言（D18）を2件、提供 Blade の送信先からの転送（D16）を2件、エラーのあとも入力した値が残ることを2件、未認証のログインと認証メールの再送（FN011・FN012）を2件、CSV 出力（FN045）を3件、ダミーデータとレポートの予測値が合うことを1件、公開 API の絞り込み・検証・管理者の権限を7件書く。ID 16〜20（応用要件）も、その機能を作る Issue で書く（D11）。テストの一覧は、機能ごとの設計と一緒にこの文書へ足す。
 
 ## テストの方針
 
@@ -278,6 +278,44 @@
 | 認証メールを再送できる（FN012） | `testResendsVerificationEmail` | 未認証のユーザーで再送を送る | `VerifyEmail` が送られ、「認証メールを再送しました」が出る |
 
 - ID 1 の `testRegistersUser` は、会員登録のあとの移動先を `/email/verify` にする（FN011 で移動先が変わるため）。
+
+### ID 17 公開 API 読み取り系（応用）
+
+`tests/Feature/Api/V1/AttendanceRecordReadTest.php`。ログインせずに送る。※はテストケース一覧にないテスト。
+
+| テスト内容 | メソッド | 準備・操作 | 確かめること |
+|---|---|---|---|
+| 一覧を取得できる | `testListsAttendanceRecords` | 勤怠と休憩を2件作り、一覧を開く | 200。`data` が日付の新しい順に2件で、値が [api.md](api.md) の形。`breaks`・`applications` はない。`meta` に `current_page`・`last_page`・`per_page`（20）・`total` がある |
+| 詳細を取得できる | `testShowsAttendanceRecord` | 勤怠・休憩・修正申請を作り、詳細を開く | 200。`data` にユーザー（`id`・`name` だけ）・休憩・修正申請がある |
+| ない ID は 404 | `testReturnsNotFoundForMissingRecord` | `/99999` を開く | 404 と `{"error": "勤怠情報が見つかりませんでした。"}` |
+| ※ 絞り込みとページ | `testFiltersAndPaginates` | ユーザーと月の違う勤怠を作り、`user_id`・`date`・`month`・`per_page`・`page` を付けて開く | 条件に合う勤怠だけが、指定した件数で返る |
+| ※ 正しくない絞り込み | `testRejectsInvalidFilters` | `month=2026-13`、`per_page=101` を送る | 422 と日本語のメッセージ |
+
+### ID 18 公開 API 書き込み系（応用）
+
+`tests/Feature/Api/V1/AttendanceRecordWriteTest.php`。`Sanctum::actingAs($user, ['*'])` で認証する。※はテストケース一覧にないテスト。
+
+| テスト内容 | メソッド | 準備・操作 | 確かめること |
+|---|---|---|---|
+| 登録できる | `testCreatesAttendanceRecord` | 正しい値を送る | 201。認証したユーザーの勤怠として保存される |
+| 必須が欠けると 422 | `testRejectsMissingRequiredFields` | 空で送る | 422。`date` に「勤怠日は必須です。」、`clock_in` に「出勤時刻は必須です。」 |
+| 更新できる | `testUpdatesAttendanceRecord` | 自分の勤怠と、ない ID に PUT を送る | 200 で値が変わる。ない ID は 404 |
+| 削除できる | `testDeletesAttendanceRecord` | 自分の勤怠と、ない ID に DELETE を送る | 204 で、勤怠・休憩・修正申請が消える。ない ID は 404 |
+| ※ 形式・重複・前後・長さの文言 | `testShowsValidationMessages` | 形式の違う日付・出勤・退勤、同じ日付、出勤より前の退勤、256文字の備考を、それぞれ送る | 422 と、それぞれの FN060 の文言 |
+| ※ 送った項目だけ更新する | `testUpdatesOnlySentFields` | `comment` だけを PATCH で送る | 200。ほかの値は変わらない |
+| ※ 今の値と前後が逆になる更新 | `testRejectsClockInAfterCurrentClockOut` | 9:00〜18:00 の勤怠に、`clock_in` 19:00:00 だけを送る | 422。`clock_out` に「退勤時刻は出勤時刻より後の時刻を指定してください。」。値は変わらない |
+| ※ 休憩がはみ出す更新 | `testRejectsTimesOutsideExistingBreaks` | 休憩 12:00〜13:00 の勤怠に、`clock_out` 12:30:00 だけを送る | 422。`clock_out` に「休憩時間もしくは退勤時間が不適切な値です」 |
+
+### ID 19 Sanctum 認証（応用）
+
+`tests/Feature/Api/V1/SanctumAuthenticationTest.php`。※はテストケース一覧にないテスト。
+
+| テスト内容 | メソッド | 準備・操作 | 確かめること |
+|---|---|---|---|
+| 未認証の書き込みは 401 | `testRejectsUnauthenticatedWrites` | 認証せずに POST・PUT・DELETE を送る。`Accept` ヘッダーは付けない | どれも 401 と `{"message": "Unauthenticated."}` |
+| 自分の勤怠を更新・削除できる | `testAllowsOwnerToUpdateAndDelete` | 自分の勤怠に PUT・DELETE を送る | 200・204 |
+| ほかの人の勤怠は 403 | `testForbidsUpdatingAndDeletingOthersRecords` | ほかの人の勤怠に PUT・DELETE を送る | どちらも 403 と `{"error": "この操作を実行する権限がありません。"}` |
+| ※ 管理者はほかの人の勤怠を更新・削除できる | `testAllowsAdminToUpdateAndDeleteOthersRecords` | 管理者で、ほかの人の勤怠に PUT・DELETE を送る | 200・204（FN067） |
 
 ### ID 20 マイ勤怠レポート機能（応用）
 

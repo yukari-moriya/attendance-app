@@ -34,6 +34,7 @@ coachtech 勤怠管理アプリ（Laravel 10、PHP 8.2、MySQL 8.4、Laravel Sai
 | FormRequest・言語ファイル | `validation.md` |
 | Blade・CSS | `screens.md`（Blade に渡す変数、表示の形式、提供 Blade の名前との対応）。提供 Blade・CSS は変更しない（D14） |
 | テスト | `testing.md` |
+| 公開 API | `api.md`、`validation.md` の「公開 API」 |
 | 環境構築・コーディング規約・コミット・PR・提出 | `development.md` |
 | ブラウザでの確認 | `screens.md` の操作確認表 |
 

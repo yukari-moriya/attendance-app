@@ -15,8 +15,7 @@
 | [validation.md](validation.md) | 入力チェックとエラーメッセージ、日本語化、エラー時の動作 | FormRequest を書くとき |
 | [database.md](database.md) | ER 図、テーブル定義、CRUD 表、モデル、シーディング | マイグレーション・モデル・シーダーを書くとき |
 | [testing.md](testing.md) | テストの方針（書く時期を含む）、テスト一覧 | テストを書くとき |
-
-公開 API の設計（api.md）は、応用要件に着手するときに足す（D2）。
+| [api.md](api.md) | 公開 API（応用）のエンドポイント、返す項目、エラー、認証と認可 | 公開 API を書くとき |
 
 ---
 
@@ -137,6 +136,14 @@
 | | `app/Models/User.php`、`app/Models/Concerns/BuildsAttendanceReport.php` | 6か月の集計（[rules.md](rules.md) の「マイ勤怠レポート」） | 変更・新規 |
 | | `database/seeders/AttendanceReportSeeder.php`、`AttendanceRecordSeeder.php`、`DatabaseSeeder.php` | user1 のデータ（[database.md](database.md) の「シーディング」） | 新規・変更 |
 | | `tests/Feature/AttendanceReportTest.php` | ID 20（[testing.md](testing.md)） | 新規 |
+| 公開 API | `routes/api.php` | `/api/v1/attendance-records` の5つのルート（[api.md](api.md)） | 変更 |
+| | `app/Http/Controllers/Api/V1/AttendanceRecordController.php` | 5つのエンドポイント（FN063） | 新規 |
+| | `app/Http/Requests/Api/V1/IndexAttendanceRecordRequest.php`、`StoreAttendanceRecordRequest.php`、`UpdateAttendanceRecordRequest.php` | [validation.md](validation.md) の「公開 API」 | 新規 |
+| | `app/Http/Resources/AttendanceRecordResource.php`、`UserResource.php`、`AttendanceBreakResource.php`、`ApplicationResource.php` | 返す JSON の形（FN064） | 新規 |
+| | `app/Policies/AttendanceRecordPolicy.php` | `update`・`delete`・`before()`（D39） | 変更 |
+| | `app/Exceptions/Handler.php` | `api/*` のエラーを JSON にする（FN068） | 変更 |
+| | `lang/ja.json`、`README.md` | エラーの件数の文言、API の使い方 | 変更 |
+| | `tests/Feature/Api/V1/` の3つ | ID 17〜19（[testing.md](testing.md)） | 新規 |
 
 ### 依存の向き
 
@@ -190,6 +197,7 @@
 | D36 | 提供 Blade・CSS の見た目が Figma と違うところ（余白、大きさ、列の位置、承認画面（PG13）の空の休憩の行の「〜」など）は、提供のままにする | 提供物は変更しないため（D14） |
 | D37 | 環境は、環境構築手順のとおりに作っても動くようにする。`resources/` を提供リポジトリのもので上書きし、`vite.config.js` を手順 6 の内容に置き換えても、リポジトリの中身と変わらない状態を保つ | クライアントに確認し、環境構築は README ではなく要件の手順で行われるとの回答を得たため |
 | D38 | メール認証が済むまでは、一般ユーザーの側の画面（PG03〜PG06・PG14 と転送用のルート）を開けず、メール認証誘導画面へ移す。管理者だけの画面（PG08〜PG11・PG13）では確かめない | 仕様（FN011）にあるのは、会員登録のあとと、未認証でログインしたときの誘導だけだが、Fortify は認証の前にログインした状態にするので、URL を直接開くと認証しないまま使えてしまうため。管理者は会員登録では作れず、ダミーデータの管理者は認証済みのため |
+| D39 | `AttendanceRecordPolicy` の `before()` で管理者を通すのは、公開 API の `update`・`delete` だけにする | API 仕様書（AP06）には「管理者を全許可」とあるが、すべて通すと、`web` でログインした管理者が、ほかの人の勤怠の詳細と修正申請（PG05）を開けてしまい、D22 と合わなくなるため |
 
 ---
 
@@ -204,4 +212,3 @@
 | C1 | CSV 出力（FN045）の列、文字コード、ファイル名 | 列はスタッフ別勤怠一覧と同じ（日付・出勤・退勤・休憩・合計）で、勤怠のない日も空欄の行で出す。BOM 付き UTF-8 にする。ファイル名は `attendance_ユーザーID_年-月.csv` |
 | C3 | 公開 API の一覧に `breaks` を含めるか。API 仕様書の例と Resource の説明では省略、「実装方法」のとおりに作ると含まれる | 含めない。例にある `user_name` は返す |
 | C4 | 公開 API の詳細の `applications`（修正申請）に入れる項目 | `id`、`approval_status`、`new_date`、`new_clock_in`、`new_clock_out`、`comment`、`application_date`（提供 Blade と同じ名前） |
-| C5 | 公開 API の更新で、出勤・退勤の片方だけが送られ、もう片方の今の値と前後が逆になるとき | 今の値と比べ、FN060 の文言で 422 を返す |

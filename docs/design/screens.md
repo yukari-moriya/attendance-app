@@ -2,7 +2,7 @@
 
 [目次に戻る](README.md)
 
-画面の一覧とパスは画面設計（PG01〜PG14）に従う（D16）。画面は提供 Blade・CSS を、変更せずに使う（D14）。コントローラーとモデルは、提供 Blade が使う名前と形で値を渡す（D15）。業務ルールは [rules.md](rules.md)、入力の検証は [validation.md](validation.md) に書く。
+公開 API は [api.md](api.md) に書く。画面の一覧とパスは画面設計（PG01〜PG14）に従う（D16）。画面は提供 Blade・CSS を、変更せずに使う（D14）。コントローラーとモデルは、提供 Blade が使う名前と形で値を渡す（D15）。業務ルールは [rules.md](rules.md)、入力の検証は [validation.md](validation.md) に書く。
 
 ## ルーティング
 
@@ -114,7 +114,7 @@ flowchart LR
 - `web` と `admin` には同時にログインさせない（D26）。`RedirectIfAuthenticated` は、ルートが渡すガード（Fortify のルートは `web`）にかかわらず、`admin`・`web` の両方を確かめる。どちらかでログインしていれば、その側の最初の画面へ移す。
 - `Authenticate` は、ルートが求めるガードでログインしていないときに、もう一方のガードでログインしていれば 403 にする（D22）。どちらでもログインしていなければ、`admin` ガードだけを求めるルートは PG07 へ、ほかは PG02 へ移す。パスではなくガードで決めるので、PG13 も PG07 へ移る。
 - 申請一覧（PG06・PG12）は同じパスを使い、認証ミドルウェアで区別する（画面設計の PG12 の留意点）。ログインしているガードは、ルートの `auth:admin,web` が決める。`CorrectionRequestController@list` は、`admin` でログインしていれば PG12 の、`web` なら PG06 の Blade と申請の範囲を使う。
-- 一般ユーザーの側で（`web` でログインした管理者も）、ほかの人の勤怠の詳細（PG05）を URL で開いたときと、申請を送ったときは 403 にする（D22）。確かめるのは `AttendanceRecordPolicy`（`view`・`requestCorrection`。どちらも本人だけ）。`view` はコントローラーで `$this->authorize()` を呼んで確かめ、`requestCorrection` はルートの `can` ミドルウェアで確かめる。申請の送信は、`AttendanceDetailRequest` の検証がコントローラーの中身より先に走るので、入力が不正でも 403 にするために、検証より先に動くミドルウェアで確かめる。応用では、公開 API のための `update`・`delete` を足す（FN067）。
+- 一般ユーザーの側で（`web` でログインした管理者も）、ほかの人の勤怠の詳細（PG05）を URL で開いたときと、申請を送ったときは 403 にする（D22）。確かめるのは `AttendanceRecordPolicy`（`view`・`requestCorrection`。どちらも本人だけ）。`view` はコントローラーで `$this->authorize()` を呼んで確かめ、`requestCorrection` はルートの `can` ミドルウェアで確かめる。申請の送信は、`AttendanceDetailRequest` の検証がコントローラーの中身より先に走るので、入力が不正でも 403 にするために、検証より先に動くミドルウェアで確かめる。公開 API のための `update`・`delete` も、同じ Policy に書く（FN067。[api.md](api.md) の「認証と認可」）。
 - Fortify は会員登録とメール認証だけを使い、パスワードのリセット、プロフィールの更新、2段階認証は使わない（`config/fortify.php` の `features`）。
 - ログイン後・ログアウト後の移動先は、Fortify の `LoginResponse`・`LogoutResponse` を差し替えて、ログイン画面（ガード）で分ける。
 - 会員登録ではメール認証を行う（FN011）。`User` に `MustVerifyEmail` を実装し、`features` に `emailVerification()` を足す。認証が済むまでは、`verified` ミドルウェアが、一般ユーザーの側の画面からメール認証誘導画面（`auth/verify-email`）へ移す（D38）。
@@ -290,3 +290,5 @@ flowchart LR
 | 28 | メール認証誘導 | 別の人を登録し、認証しないまま Cookie を消して、PG02 からログインする。`/attendance/list` を開く。「認証メールを再送する」を押す | ログインしても、`/attendance/list` を開いても、メール認証誘導画面に移る（D38）。再送のメッセージが出て、メールがもう1通届く（FN011・FN012） |
 | 29 | PG11 | 前月に移り、「CSV出力」を押す。ファイルを開く | 前月の CSV がダウンロードされ、文字化けせず、画面の表と同じ内容が並ぶ（FN045） |
 | 30 | PG14 | user1 でログインし、「レポート」を押す | 744h 0m、10h 0m、8h 5m が出る。月次推移は、当月が 144h 0m・10h 0m、前の5か月が 120h 0m・0h 0m。遅刻2回、早退1回、長時間労働1日。Figma と同じ並びで出る（FN052〜FN054・FN056） |
+| 31 | 公開 API | トークンなしの `curl` で、一覧、`?month=` を付けた一覧、詳細、`/99999` を開く。POST を送る | 一覧と詳細は 200 で、日本語が読める。`/99999` は 404、POST は 401 の JSON（FN058・FN059・FN066） |
+| 32 | 公開 API | user1 のトークン（[api.md](api.md) の「認証と認可」）で、登録・更新・削除と、空の登録、user2 の勤怠の更新を送る。user3 のトークンで user2 の勤怠を更新する | 201・200・204。空の登録は 422、user2 の勤怠は 403。user3 は 200（FN060〜FN062・FN067） |

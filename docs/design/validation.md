@@ -13,6 +13,7 @@
 | `StampRequest` | PG03 打刻 | `StampController@store` の引数で受け取る |
 | `AttendanceDetailRequest` | PG05 修正申請、PG09 直接修正 | 2つの送信で同じ検証を使う（FN029 と FN039 は同じ内容）。コントローラーの引数で受け取る |
 | `StaffAttendanceExportRequest` | PG11 CSV 出力（応用） | `Admin\StaffAttendanceController@exportMonthly` の引数で受け取る |
+| `Api\V1\IndexAttendanceRecordRequest`、`StoreAttendanceRecordRequest`、`UpdateAttendanceRecordRequest` | 公開 API の一覧・登録・更新（応用） | `Api\V1\AttendanceRecordController` の引数で受け取る（FN065） |
 
 - 仕様で決まっている文言は、各 FormRequest の `messages()` に書く。
 - `authorize()` は `true` を返す。役割はミドルウェアで、本人の勤怠かどうかは `AttendanceRecordPolicy` で確かめる（[screens.md](screens.md) の「認証と権限」）。
@@ -93,6 +94,46 @@ PG02 と PG07 で同じ検証を使う（FN009 と FN016 は同じ内容）。
 - どちらも画面の隠し項目なので、ボタンから送る限りエラーにならない。値を書き換えて送ったときは、CSV を返さずに PG11 へ戻す。提供 Blade にはメッセージを出す場所がないので、文言は決めない。
 - 月の形式が正しくないとき、月次一覧のように今月に置き換えることはしない。違う月のファイルを、気づかずに渡してしまうため。
 
+## 公開 API（応用）
+
+失敗したときは 422 と JSON を返す（[api.md](api.md) の「エラー」）。
+
+**登録・更新**（`StoreAttendanceRecordRequest`・`UpdateAttendanceRecordRequest`。文言は FN060）
+
+| 項目 | ルール | エラーメッセージ |
+|---|---|---|
+| `date` | `required` | 勤怠日は必須です。 |
+| | `date_format:Y-m-d` | 勤怠日は YYYY-MM-DD 形式で指定してください。 |
+| | `unique`（ユーザー × `worked_on`） | この日付の勤怠は既に登録されています。 |
+| `clock_in` | `required` | 出勤時刻は必須です。 |
+| | `date_format:H:i:s` | 出勤時刻は HH:MM:SS 形式で指定してください。 |
+| `clock_out` | `nullable`、`date_format:H:i:s` | 退勤時刻は HH:MM:SS 形式で指定してください。 |
+| | 出勤より後 | 退勤時刻は出勤時刻より後の時刻を指定してください。 |
+| `comment` | `nullable`、`string`、`max:255` | 備考は 255 文字以内で入力してください。 |
+
+- 更新では、`date`・`clock_in` に `sometimes` を付け、送られた項目だけを検証する（FN061）。重複の確認は、更新する勤怠を除き、その勤怠のユーザーの中で行う。管理者がほかの人の勤怠を更新するときも、正しく確かめられるようにするため。
+- 出勤と退勤の前後は、形式のエラーがないときだけ確かめ、エラーは `clock_out` に付ける。更新で片方だけが送られたときは、もう片方は今の値を使う。出勤だけが送られたときの動きは仕様に書かれていないが、前後が逆の勤怠を保存すると、画面の合計が正しく出なくなるので、同じように断る（こちらで決めた）。
+- 更新では、今ある休憩が、更新したあとの出勤から退勤までに収まるかも確かめる（こちらで決めた）。収まらないと、勤務時間がマイナスになり得るため。文言は画面と同じにする。
+
+| 確かめること | エラーを付ける項目 | エラーメッセージ |
+|---|---|---|
+| 休憩開始が出勤より前 | `clock_in` | 休憩時間が不適切な値です |
+| 休憩の開始か終了が退勤より後 | `clock_out` | 休憩時間もしくは退勤時間が不適切な値です |
+
+- 検証を通った値は、FormRequest のメソッドで、カラムの名前（`worked_on`・`clock_in_at`・`clock_out_at`・`comment`）にして返す（D15）。
+
+**一覧**（`IndexAttendanceRecordRequest`。どれも `nullable`）。仕様に文言がないので、FN060 の書き方にそろえる。
+
+| 項目 | ルール | エラーメッセージ |
+|---|---|---|
+| `user_id` | `integer` | ユーザー ID は整数で指定してください。 |
+| `date` | `date_format:Y-m-d` | 日付は YYYY-MM-DD 形式で指定してください。 |
+| `month` | `date_format:Y-m` | 月は YYYY-MM 形式で指定してください。 |
+| `page` | `integer`、`min:1` | ページ番号は 1 以上の整数で指定してください。 |
+| `per_page` | `integer`、`min:1`、`max:100` | 1ページあたりの件数は 1 から 100 までの整数で指定してください。 |
+
+- いないユーザーの `user_id` は、エラーにせず、0件の一覧を返す。
+
 ## エラー時の動作
 
 - 検証に失敗したら、送った画面に戻り、エラーメッセージと、入力した値を出す。
@@ -125,4 +166,4 @@ PG02 と PG07 で同じ検証を使う（FN009 と FN016 は同じ内容）。
 | リンクの期限切れ・改ざん（403。`Invalid signature.`） | リンクが正しくないか、有効期限が切れています。認証メールを再送してください。 |
 | 送りすぎ（429。`Too Many Requests`） | 操作の回数が多すぎます。しばらくしてからもう一度お試しください。 |
 
-- 応用で使う文言のうち、公開 API のエラーは、公開 API の設計と一緒に足す（D2）。
+- 公開 API の文言は、上の「公開 API」のとおり FormRequest に書く。エラーが2つ以上あるとき、Laravel が `message` に付ける `(and :count more error)`・`(and :count more errors)` は、`lang/ja.json` で「（ほか :count 件のエラー）」にする。

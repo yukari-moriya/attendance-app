@@ -175,6 +175,7 @@
 | URL | 開発環境 http://localhost/ 、phpMyAdmin http://localhost:8080/ 、Mailpit http://localhost:8025/ |
 | ログイン情報 | 一般ユーザー: `user1@example.com` / `password`、`user2@example.com` / `password`<br>管理者: `user3@example.com` / `password`（管理者の画面は http://localhost/admin/login から、打刻などの一般ユーザーの画面は http://localhost/login からログインする。D24） |
 | 使うときの注意 | ・勤怠詳細で入力する時刻は、半角の `09:00` の形にすること。`9:00` などはエラーになる（D21）<br>・一般ユーザーの画面と管理者の画面には、同時にはログインできない。もう一方を使うときは、ログアウトしてからログインし直す（D26） |
+| 公開 API（応用） | エンドポイントの一覧、トークンの作り方、`curl` の例（[api.md](api.md)） |
 
 ### クローンからの手順
 
