@@ -131,6 +131,12 @@
 | | `app/Http/Controllers/Admin/StaffAttendanceController.php` | 月次の勤怠を CSV で返す（`exportMonthly()`） | 変更 |
 | | `app/Http/Requests/StaffAttendanceExportRequest.php` | [validation.md](validation.md) の「CSV 出力」 | 新規 |
 | | `tests/Feature/Admin/StaffAttendanceExportTest.php` | [testing.md](testing.md) の「CSV 出力」 | 新規 |
+| マイ勤怠レポート | `routes/web.php` | `/attendance/report` のルート | 変更 |
+| | `app/Http/Controllers/AttendanceReportController.php` | マイ勤怠レポートの画面 | 新規 |
+| | `app/Models/AttendanceRecord.php` | 1日ごとの残業・遅刻・早退・長時間労働の判定 | 変更 |
+| | `app/Models/User.php`、`app/Models/Concerns/BuildsAttendanceReport.php` | 6か月の集計（[rules.md](rules.md) の「マイ勤怠レポート」） | 変更・新規 |
+| | `database/seeders/AttendanceReportSeeder.php`、`AttendanceRecordSeeder.php`、`DatabaseSeeder.php` | user1 のデータ（[database.md](database.md) の「シーディング」） | 新規・変更 |
+| | `tests/Feature/AttendanceReportTest.php` | ID 20（[testing.md](testing.md)） | 新規 |
 
 ### 依存の向き
 
@@ -183,7 +189,7 @@
 | D35 | Fortify のルートの自動登録は使わず（`Fortify::ignoreRoutes()`）、使うルートだけを `routes/web.php` に書く。処理は、Fortify のコントローラーをそのまま使う | 自動登録では、使わないパスワード確認のルート（`/user/confirm-password` など）が、`config/fortify.php` の設定にかかわらず登録され、開くと 500 になるため。要件にも画面設計にもないルートなので、画面を足すのではなく、登録しない |
 | D36 | 提供 Blade・CSS の見た目が Figma と違うところ（余白、大きさ、列の位置、承認画面（PG13）の空の休憩の行の「〜」など）は、提供のままにする | 提供物は変更しないため（D14） |
 | D37 | 環境は、環境構築手順のとおりに作っても動くようにする。`resources/` を提供リポジトリのもので上書きし、`vite.config.js` を手順 6 の内容に置き換えても、リポジトリの中身と変わらない状態を保つ | クライアントに確認し、環境構築は README ではなく要件の手順で行われるとの回答を得たため |
-| D38 | メール認証が済むまでは、一般ユーザーの側の画面（PG03〜PG06 と転送用のルート）を開けず、メール認証誘導画面へ移す。管理者だけの画面（PG08〜PG11・PG13）では確かめない | 仕様（FN011）にあるのは、会員登録のあとと、未認証でログインしたときの誘導だけだが、Fortify は認証の前にログインした状態にするので、URL を直接開くと認証しないまま使えてしまうため。管理者は会員登録では作れず、ダミーデータの管理者は認証済みのため |
+| D38 | メール認証が済むまでは、一般ユーザーの側の画面（PG03〜PG06・PG14 と転送用のルート）を開けず、メール認証誘導画面へ移す。管理者だけの画面（PG08〜PG11・PG13）では確かめない | 仕様（FN011）にあるのは、会員登録のあとと、未認証でログインしたときの誘導だけだが、Fortify は認証の前にログインした状態にするので、URL を直接開くと認証しないまま使えてしまうため。管理者は会員登録では作れず、ダミーデータの管理者は認証済みのため |
 
 ---
 
@@ -196,7 +202,6 @@
 | 番号 | 仕様で分からないこと | 想定 |
 |---|---|---|
 | C1 | CSV 出力（FN045）の列、文字コード、ファイル名 | 列はスタッフ別勤怠一覧と同じ（日付・出勤・退勤・休憩・合計）で、勤怠のない日も空欄の行で出す。BOM 付き UTF-8 にする。ファイル名は `attendance_ユーザーID_年-月.csv` |
-| C2 | マイ勤怠レポートで、退勤していない日をどう数えるか | すべての集計から外す |
 | C3 | 公開 API の一覧に `breaks` を含めるか。API 仕様書の例と Resource の説明では省略、「実装方法」のとおりに作ると含まれる | 含めない。例にある `user_name` は返す |
 | C4 | 公開 API の詳細の `applications`（修正申請）に入れる項目 | `id`、`approval_status`、`new_date`、`new_clock_in`、`new_clock_out`、`comment`、`application_date`（提供 Blade と同じ名前） |
 | C5 | 公開 API の更新で、出勤・退勤の片方だけが送られ、もう片方の今の値と前後が逆になるとき | 今の値と比べ、FN060 の文言で 422 を返す |

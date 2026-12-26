@@ -2,7 +2,7 @@
 
 [目次に戻る](README.md)
 
-画面の一覧とパスは画面設計（PG01〜PG13）に従う（D16）。画面は提供 Blade・CSS を、変更せずに使う（D14）。コントローラーとモデルは、提供 Blade が使う名前と形で値を渡す（D15）。業務ルールは [rules.md](rules.md)、入力の検証は [validation.md](validation.md) に書く。
+画面の一覧とパスは画面設計（PG01〜PG14）に従う（D16）。画面は提供 Blade・CSS を、変更せずに使う（D14）。コントローラーとモデルは、提供 Blade が使う名前と形で値を渡す（D15）。業務ルールは [rules.md](rules.md)、入力の検証は [validation.md](validation.md) に書く。
 
 ## ルーティング
 
@@ -25,6 +25,7 @@
 | PG06・PG12 申請一覧 | GET | `/stamp_correction_request/list` | `CorrectionRequestController@list` | `auth:admin,web`、`verified` | `correction-requests.list` |
 | —（転送） | GET・POST | `/attendance/{attendanceRecord}` | `AttendanceDetailRedirectController@redirectToDetail` | `auth:admin,web`、`verified` | `attendance-records.redirect` |
 | —（転送） | GET | `/application/{correctionRequest}` | `AttendanceDetailRedirectController@redirectFromCorrectionRequest` | `auth:web`、`verified` | `correction-requests.redirect` |
+| PG14 マイ勤怠レポート | GET | `/attendance/report` | `AttendanceReportController@show` | `auth:web`、`verified` | `attendance-report.show` |
 | PG07 管理者ログイン | GET | `/admin/login` | Fortify の `AuthenticatedSessionController@create` | `guest` | `admin.login` |
 | | POST | `/admin/login` | Fortify の `AuthenticatedSessionController@store` | `guest` | — |
 | — | POST | `/admin/logout` | Fortify の `AuthenticatedSessionController@destroy` | `auth:admin` | `admin.logout` |
@@ -78,12 +79,12 @@ flowchart LR
 
 | 対象 | リンク |
 |---|---|
-| 一般ユーザー（`layouts/app`） | 勤怠 → PG03、勤怠一覧 → PG04、申請 → PG06、レポート → マイ勤怠レポート（応用）、ログアウト → PG02 |
+| 一般ユーザー（`layouts/app`） | 勤怠 → PG03、勤怠一覧 → PG04、申請 → PG06、レポート → PG14、ログアウト → PG02 |
 | 管理者（`layouts/admin-app`） | 勤怠一覧 → PG08、スタッフ一覧 → PG10、申請一覧 → PG12、ログアウト → PG07 |
 | どちらも | ロゴ → `/`（ログインしている側の最初の画面へ。未ログインなら PG02） |
 
 - Figma では、退勤後の一般ユーザーのヘッダーが「今月の出勤一覧」「申請一覧」に変わるが、提供 Blade は変わらないので、そのままにする（D14）。
-- 「レポート」は Figma にない応用のリンクで、提供 Blade が足している。
+- 「レポート」は、基本の画面の Figma にはないが、提供 Blade に入っている（PG14 の Figma にはある）。
 
 送信したあとの移動先（どれも、送信のあとに GET の画面へ移す）:
 
@@ -104,7 +105,7 @@ flowchart LR
 | 区分 | 対象 | 入れなかったとき |
 |---|---|---|
 | 未ログインだけ（`guest`） | PG01、PG02、PG07 | ログインしている側の最初の画面へ移す（`RedirectIfAuthenticated`。D26） |
-| 一般ユーザーの側（`auth:web`） | PG03〜PG05 と、その送信、`/logout` | 未ログインは PG02 へ移す。`admin` でログインしていれば 403（D22） |
+| 一般ユーザーの側（`auth:web`） | PG03〜PG05、PG14 と、その送信、`/logout` | 未ログインは PG02 へ移す。`admin` でログインしていれば 403（D22） |
 | 管理者の側（`auth:admin`） | PG08〜PG11、PG13 と、その送信、`/admin/logout` | 未ログインは PG07 へ移す。`web` でログインしていれば 403（D22） |
 | どちらの側でも（`auth:admin,web`） | PG06・PG12 | 未ログインは PG02 へ移す |
 
@@ -133,6 +134,7 @@ flowchart LR
 | PG04 | `AttendanceRecordController@listMonthly` | 表示月の、ログイン中のユーザーの勤怠を日ごとに組み立てる（`User::monthlyAttendanceRows()`） |
 | PG05 | `AttendanceRecordController@show` | `AttendanceRecordPolicy` の `view` で、自分の勤怠か確かめる。承認待ちの申請があれば申請の内容を、なければ今の勤怠を、詳細として組み立てる（`toDetail()`）。エラーで戻ったときは、入力した値に置き換える（[validation.md](validation.md) の「エラー時の動作」） |
 | | `CorrectionRequestController@store` | 自分の勤怠かは、ルートの `can:requestCorrection`（`AttendanceRecordPolicy`）が先に確かめる。`AttendanceDetailRequest` で検証する。承認待ちの申請があれば、何もせず PG05 へ戻す（D17）。なければ `CorrectionRequest::createWithBreaks()` で申請を作る |
+| PG14 | `AttendanceReportController@show` | ログイン中のユーザーの、当月と前5か月の勤怠を集計する（`User::attendanceReport()`。[rules.md](rules.md) の「マイ勤怠レポート」） |
 | PG06・PG12 | `CorrectionRequestController@list` | `web` でログインしていれば自分の申請を、`admin` なら管理者を含む全ユーザーの申請を（D25）、申請日時の古い順に読む。承認待ち・承認済みのタブへの振り分けは、Blade が申請の状態で行う |
 | PG08 | `Admin\AttendanceRecordController@listDaily` | 管理者を含む全ユーザーと、表示日の勤怠を読む。ユーザーと勤怠の突き合わせは、提供 Blade が行う（D25） |
 | PG09 | `Admin\AttendanceRecordController@show` | 今の勤怠を詳細として組み立てる（`toDetail()`）。エラーで戻ったときは、PG05 と同じように入力した値に置き換える |
@@ -182,6 +184,9 @@ flowchart LR
 | `admin/admin-application-list` | `$applications` | 全ユーザーの申請（モデル）。勤怠と勤怠のユーザーを先に読んでおく |
 | `admin/admin-application-detail` | `$user` | 申請したユーザー（名前に使う） |
 | | `$application` | 申請（モデル）。勤怠と休憩を先に読んでおく |
+| `reports/index` | `$summary` | `total_work_minutes`、`total_overtime_minutes`、`avg_work_minutes`（どれも分） |
+| | `$monthlyTrend` | 6か月分の行。`month`（`2026-12`）、`work_minutes`、`overtime_minutes`（分） |
+| | `$anomalies` | `late_count`、`early_leave_count`、`long_work_count` |
 
 表示用に組み立てるメソッド（D10）:
 
@@ -192,6 +197,7 @@ flowchart LR
 | `User::monthlyAttendanceRows(CarbonImmutable $month): Collection` | 表示月の1日から末日までの各日。`date`（`12/16(水)`）と、その日の勤怠の `toListRow()`。勤怠がない日は、`date` 以外を空にする。PG04・PG11 と、応用の CSV 出力で使う |
 | `AttendanceRecord::toDetail(): array`、`CorrectionRequest::toDetail(): array` | 勤怠詳細（PG05・PG09）の中身。`year`（`2026年`）、`date`（`12月16日`）、`clock_in`、`clock_out`（`09:00`）、`breaks`（`break_in`・`break_out` の組の配列）、`comment`。2つのモデルで同じキーにして、PG05 で承認待ちの申請の内容を同じ Blade で出せるようにする |
 | `CorrectionRequest::toListRow(): array` | 申請一覧（PG06）の1行。`id`、`approval_status`（「承認待ち」「承認済み」）、`date`・`application_date`（`2026/12/16`）、`comment` |
+| `User::attendanceReport(): array` | マイ勤怠レポート（PG14）の `summary`・`monthlyTrend`・`anomalies` |
 
 - キーは提供 Blade のキーを使う。提供 Blade がモデルのまま読む画面（PG03・PG08・PG12・PG13）の名前は、モデルのアクセサで受け持つ（[database.md](database.md) の「提供 Blade の名前との対応」）。
 - 値をどこで整えるかは、提供 Blade に合わせる。提供 Blade が整えた文字列をそのまま出しているところ（打刻画面の日付・時刻、月次一覧の日付・時刻、勤怠詳細の日付・時刻、申請一覧（PG06）の日付、承認画面の出勤・退勤の時刻）は PHP で整えて渡し、提供 Blade が `format()` で整えているところ（一覧の休憩・合計、日次一覧の時刻、申請一覧（PG12）の日付、承認画面の日付と休憩の時刻）は Blade に任せる。
@@ -208,12 +214,9 @@ flowchart LR
 | 日次一覧の見出し・表示日 | `Y年m月d日の勤怠`、`Y/m/d` | 2026年12月16日の勤怠、2026/12/16 | PG08 |
 | 詳細の日付 | `Y年`、`n月j日` | 2026年、12月16日 | PG05・PG09・PG13 |
 | 申請一覧の対象日時・申請日時 | `Y/m/d` | 2026/12/16 | PG06・PG12 |
+| レポートの月 | `Y-m`（Figma のとおり） | 2026-12 | PG14 |
+| レポートの時間 | `8h 5m`（提供 Blade が分から整える） | 8h 5m | PG14 |
 | 時刻・時間 | [rules.md](rules.md) の「時間の計算」 | 09:00、8:00 | 一覧・詳細 |
-
-## 応用の画面
-
-- ヘッダーの「レポート」（マイ勤怠レポート）は応用の機能。提供 Blade に入っているので、基本のあいだも残す。応用に着手するまでは、リンク先のルートがない。
-- 応用で足すルートと画面は、応用に着手するときにこの文書へ足す（D2）。
 
 ## 提供 Blade の名前との対応
 
@@ -236,6 +239,7 @@ flowchart LR
 | PG11 | `admin/staff-attendance-list` |
 | PG12 | `admin/admin-application-list` |
 | PG13 | `admin/admin-application-detail` |
+| PG14 | `reports/index` |
 
 **フォームと URL**
 
@@ -285,3 +289,4 @@ flowchart LR
 | 27 | メール認証誘導 | No.2 のあと「認証はこちらから」を押し、届いたメールのリンクを開く | Mailpit が開く。リンクから PG03 に移り、「勤務外」が出る（FN011・FN005） |
 | 28 | メール認証誘導 | 別の人を登録し、認証しないまま Cookie を消して、PG02 からログインする。`/attendance/list` を開く。「認証メールを再送する」を押す | ログインしても、`/attendance/list` を開いても、メール認証誘導画面に移る（D38）。再送のメッセージが出て、メールがもう1通届く（FN011・FN012） |
 | 29 | PG11 | 前月に移り、「CSV出力」を押す。ファイルを開く | 前月の CSV がダウンロードされ、文字化けせず、画面の表と同じ内容が並ぶ（FN045） |
+| 30 | PG14 | user1 でログインし、「レポート」を押す | 744h 0m、10h 0m、8h 5m が出る。月次推移は、当月が 144h 0m・10h 0m、前の5か月が 120h 0m・0h 0m。遅刻2回、早退1回、長時間労働1日。Figma と同じ並びで出る（FN052〜FN054・FN056） |

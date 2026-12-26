@@ -191,8 +191,9 @@ erDiagram
 | シーダー | 内容 |
 |---|---|
 | `UserSeeder` | 開発プロセスのとおり3件作る。どれもメール認証済み（`email_verified_at` に今の日時）、password は `password`<br>・user1（一般）: 山田 太郎 / `user1@example.com`<br>・user2（一般）: 佐藤 花子 / `user2@example.com`<br>・user3（管理者）: 鈴木 一郎 / `user3@example.com` / `admin_status` = true |
-| `AttendanceRecordSeeder` | 全ユーザー（管理者を含む）に、前々月の1日から昨日までの平日の勤怠と休憩を作る。今日の分は作らない（打刻画面が「勤務外」から始まるようにする） |
-| `DatabaseSeeder` | `UserSeeder` → `AttendanceRecordSeeder` の順に呼ぶ。`sail artisan db:seed` でまとめて投入できること |
+| `AttendanceRecordSeeder` | user1 以外のユーザー（管理者を含む）に、前々月の1日から昨日までの平日の勤怠と休憩を作る。今日の分は作らない（打刻画面が「勤務外」から始まるようにする） |
+| `AttendanceReportSeeder` | user1 に、開発プロセスの「user1 の意図的データ」の勤怠と休憩を作る（応用） |
+| `DatabaseSeeder` | `UserSeeder` → `AttendanceRecordSeeder` → `AttendanceReportSeeder` の順に呼ぶ。`sail artisan db:seed` でまとめて投入できること |
 
 `AttendanceRecordSeeder` の値（開発プロセスの「件数・日付分布は実運用に近い内容」に合わせる）:
 
@@ -204,7 +205,14 @@ erDiagram
 | 休憩 | 毎日 12:00〜13:00。およそ 2 割の日は、15:00〜15:15 の休憩も足す |
 | 備考 | NULL |
 
-- 応用に着手するときに、user1 の勤怠を開発プロセスの「user1 の意図的データ」に置き換える（D2）。当月の17日分は、今日を除いた当月の平日を月初から順に使い、未来の日付も含める。いつ実行してもレポートの予測値と合い、user1 で今日の打刻も試せるようにするため。
+`AttendanceReportSeeder` の値（休憩はどれも 12:00〜13:00、備考は NULL）:
+
+| 期間 | 日 | 出勤〜退勤 |
+|---|---|---|
+| 前の5か月 | 各月の平日を、月初から15日 | 9:00〜18:00 |
+| 当月 | 今日を除く平日を、月初から17日。右の順に割り当てる | 9:00〜18:00 を10日、9:00〜20:00 を3日、9:30〜18:00 を2日、9:00〜17:00 を1日、8:00〜21:00 を1日 |
+
+- 当月は、未来の日付も含める。いつ実行してもレポートの予測値（744時間など）と合い、user1 で今日の打刻も試せるようにするため（こちらで決めた）。
 - 修正申請はシーダーで作らない（画面から作って確かめる）。
 - テストで使うため、`AttendanceRecordFactory`、`BreakTimeFactory`、`CorrectionRequestFactory`、`CorrectionRequestBreakFactory` を作る。値は、9:00 出勤・18:00 退勤・12:00〜13:00 休憩の決まった値にする（テストで期待値を書きやすくするため）。`UserFactory` には `admin_status` = false を足し、管理者を作る `admin()` の状態を足す。
 
