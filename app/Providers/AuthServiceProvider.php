@@ -25,12 +25,7 @@ class AuthServiceProvider extends ServiceProvider
 
     public static function findLoggedInGuard(): ?string
     {
-        foreach ([self::GUARD_ADMIN, self::GUARD_WEB] as $guard) {
-            if (Auth::guard($guard)->check()) {
-                return $guard;
-            }
-        }
-
-        return null;
+        return collect([self::GUARD_ADMIN, self::GUARD_WEB])
+            ->first(fn (string $guard) => Auth::guard($guard)->check());
     }
 }

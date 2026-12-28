@@ -121,7 +121,7 @@ class AttendanceDetailRequest extends FormRequest
 
         $breakOuts = $this->input('new_break_out');
 
-        foreach ($this->input('new_break_in') as $index => $breakIn) {
+        collect($this->input('new_break_in'))->each(function ($breakIn, $index) use ($validator, $breakOuts, $clockInAt, $clockOutAt): void {
             $startedKey = "new_break_in.$index";
             $endedKey = "new_break_out.$index";
 
@@ -136,27 +136,26 @@ class AttendanceDetailRequest extends FormRequest
             if (! $validator->errors()->has($endedKey) && self::toTime($breakOuts[$index])->gt($clockOutAt)) {
                 $validator->errors()->add($endedKey, self::BREAK_END_MESSAGE);
             }
-        }
+        });
     }
 
     private function validateBreaksDoNotOverlap(Validator $validator): void
     {
         $breakOuts = $this->input('new_break_out');
 
-        $checkedBreaks = collect($this->input('new_break_in'))
+        collect($this->input('new_break_in'))
             ->reject(fn ($breakIn, $index) => $validator->errors()->hasAny(["new_break_in.$index", "new_break_out.$index"]))
             ->map(fn ($breakIn, $index) => [self::toTime($breakIn), self::toTime($breakOuts[$index])])
-            ->sortBy(fn ($times) => $times[0]->timestamp);
+            ->sortBy(fn ($times) => $times[0]->timestamp)
+            ->reduce(function (?Carbon $latestEndedAt, array $times, $index) use ($validator): Carbon {
+                [$startedAt, $endedAt] = $times;
 
-        $latestEndedAt = null;
+                if ($latestEndedAt && $startedAt->lt($latestEndedAt)) {
+                    $validator->errors()->add("new_break_in.$index", self::BREAK_MESSAGE);
+                }
 
-        foreach ($checkedBreaks as $index => [$startedAt, $endedAt]) {
-            if ($latestEndedAt && $startedAt->lt($latestEndedAt)) {
-                $validator->errors()->add("new_break_in.$index", self::BREAK_MESSAGE);
-            }
-
-            $latestEndedAt = $latestEndedAt?->gt($endedAt) ? $latestEndedAt : $endedAt;
-        }
+                return $latestEndedAt?->gt($endedAt) ? $latestEndedAt : $endedAt;
+            });
     }
 
     private static function toTime(string $time): Carbon
