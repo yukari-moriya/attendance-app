@@ -11,7 +11,7 @@ trait ResolvesMonth
      * ?date= の値から表示月を決める
      *
      * @param  mixed  $month  ?date= の値（2026-12 の形）
-     * @return CarbonImmutable  表示月の1日。値がないときと形が違うときは今月の1日
+     * @return CarbonImmutable 表示月の1日。値がないときと形が違うときは今月の1日
      */
     private function resolveMonth(mixed $month): CarbonImmutable
     {

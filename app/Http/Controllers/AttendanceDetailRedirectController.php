@@ -18,7 +18,7 @@ class AttendanceDetailRedirectController extends Controller
      * ログインしている側の勤怠詳細へ転送する
      *
      * @param  AttendanceRecord  $attendanceRecord  開く勤怠
-     * @return RedirectResponse  PG05 か PG09 への 307 の転送
+     * @return RedirectResponse PG05 か PG09 への 307 の転送
      */
     public function redirectToDetail(AttendanceRecord $attendanceRecord): RedirectResponse
     {
@@ -33,7 +33,7 @@ class AttendanceDetailRedirectController extends Controller
      * 申請から、その勤怠の詳細へ転送する
      *
      * @param  CorrectionRequest  $correctionRequest  開く申請
-     * @return RedirectResponse  PG05 への 307 の転送
+     * @return RedirectResponse PG05 への 307 の転送
      */
     public function redirectFromCorrectionRequest(CorrectionRequest $correctionRequest): RedirectResponse
     {

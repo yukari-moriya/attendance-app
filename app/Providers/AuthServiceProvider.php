@@ -26,7 +26,7 @@ class AuthServiceProvider extends ServiceProvider
     /**
      * ログインしている側のガードを探す
      *
-     * @return string|null  GUARD_ADMIN か GUARD_WEB。未ログインなら null
+     * @return string|null GUARD_ADMIN か GUARD_WEB。未ログインなら null
      */
     public static function findLoggedInGuard(): ?string
     {

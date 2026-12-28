@@ -16,7 +16,7 @@ class CorrectionRequestController extends Controller
      * 申請一覧を出す。管理者の側なら全ユーザーの申請（PG12）、一般ユーザーの側なら自分の申請（PG06）
      *
      * @param  Request  $request  リクエスト
-     * @return View  申請一覧画面
+     * @return View 申請一覧画面
      */
     public function list(Request $request): View
     {
@@ -45,7 +45,7 @@ class CorrectionRequestController extends Controller
      *
      * @param  AttendanceDetailRequest  $request  検証を通った修正の内容
      * @param  AttendanceRecord  $attendanceRecord  直す勤怠
-     * @return RedirectResponse  勤怠詳細画面へ戻す
+     * @return RedirectResponse 勤怠詳細画面へ戻す
      */
     public function store(AttendanceDetailRequest $request, AttendanceRecord $attendanceRecord): RedirectResponse
     {

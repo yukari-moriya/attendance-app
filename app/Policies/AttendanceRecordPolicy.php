@@ -12,7 +12,7 @@ class AttendanceRecordPolicy
      *
      * @param  User  $user  ログイン中のユーザー
      * @param  AttendanceRecord  $attendanceRecord  開く勤怠
-     * @return bool  本人の勤怠なら true
+     * @return bool 本人の勤怠なら true
      */
     public function view(User $user, AttendanceRecord $attendanceRecord): bool
     {
@@ -24,7 +24,7 @@ class AttendanceRecordPolicy
      *
      * @param  User  $user  ログイン中のユーザー
      * @param  AttendanceRecord  $attendanceRecord  直す勤怠
-     * @return bool  本人の勤怠なら true
+     * @return bool 本人の勤怠なら true
      */
     public function requestCorrection(User $user, AttendanceRecord $attendanceRecord): bool
     {

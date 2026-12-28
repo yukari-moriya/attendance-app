@@ -82,7 +82,7 @@ class User extends Authenticatable
     /**
      * 今日の勤怠と休憩から、今の打刻ステータスを求める（D4）
      *
-     * @return string  ATTENDANCE_STATUS_* のどれか
+     * @return string ATTENDANCE_STATUS_* のどれか
      */
     public function attendanceStatus(): string
     {
@@ -115,7 +115,7 @@ class User extends Authenticatable
      * 月次一覧（PG04・PG11）に出す、1日から末日までの行を組み立てる
      *
      * @param  CarbonImmutable  $month  表示月
-     * @return Collection<int, array<string, int|string|null>>  勤怠がない日は、date 以外が null
+     * @return Collection<int, array<string, int|string|null>> 勤怠がない日は、date 以外が null
      */
     public function monthlyAttendanceRows(CarbonImmutable $month): Collection
     {
@@ -137,7 +137,7 @@ class User extends Authenticatable
     /**
      * 今日の勤怠を作り、今の時刻で出勤を打刻する
      *
-     * @return AttendanceRecord  作った勤怠
+     * @return AttendanceRecord 作った勤怠
      */
     public function clockIn(): AttendanceRecord
     {

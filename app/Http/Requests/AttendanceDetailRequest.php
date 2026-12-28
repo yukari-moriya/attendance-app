@@ -83,7 +83,7 @@ class AttendanceDetailRequest extends FormRequest
     /**
      * 検証を通った出勤・退勤・備考を、カラムの名前にして返す（D15）
      *
-     * @return array<string, string>  clock_in_at、clock_out_at、comment
+     * @return array<string, string> clock_in_at、clock_out_at、comment
      */
     public function attendanceAttributes(): array
     {
@@ -97,7 +97,7 @@ class AttendanceDetailRequest extends FormRequest
     /**
      * 検証を通った休憩を、行ごとにカラムの名前の組にして返す（D15）
      *
-     * @return array<int, array<string, string>>  started_at と ended_at の組
+     * @return array<int, array<string, string>> started_at と ended_at の組
      */
     public function breakRows(): array
     {

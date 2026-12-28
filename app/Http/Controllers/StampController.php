@@ -13,7 +13,7 @@ class StampController extends Controller
      * 打刻画面（PG03）を出す
      *
      * @param  Request  $request  リクエスト
-     * @return View  打刻画面
+     * @return View 打刻画面
      */
     public function show(Request $request): View
     {
@@ -28,7 +28,7 @@ class StampController extends Controller
      * 押したボタンに合わせて打刻する
      *
      * @param  StampRequest  $request  今のステータスで押せる打刻だけを通したリクエスト
-     * @return RedirectResponse  打刻画面へ戻す
+     * @return RedirectResponse 打刻画面へ戻す
      */
     public function store(StampRequest $request): RedirectResponse
     {

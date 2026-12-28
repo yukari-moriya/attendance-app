@@ -25,7 +25,7 @@ class RouteServiceProvider extends ServiceProvider
      * ログインしたあとに開く、最初の画面のパスを返す
      *
      * @param  string  $guard  ログインしている側のガード
-     * @return string  管理者の側は PG08、一般ユーザーの側は PG03
+     * @return string 管理者の側は PG08、一般ユーザーの側は PG03
      */
     public static function homePathFor(string $guard): string
     {

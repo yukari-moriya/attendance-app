@@ -61,7 +61,7 @@ class CorrectionRequest extends Model
      * @param  AttendanceRecord  $attendanceRecord  直す勤怠
      * @param  array<string, string>  $attributes  clock_in_at、clock_out_at、comment
      * @param  array<int, array<string, string>>  $breaks  started_at と ended_at の組
-     * @return CorrectionRequest  作った申請
+     * @return CorrectionRequest 作った申請
      */
     public static function createWithBreaks(AttendanceRecord $attendanceRecord, array $attributes, array $breaks): CorrectionRequest
     {
@@ -150,7 +150,7 @@ class CorrectionRequest extends Model
     /**
      * 申請一覧（PG06）の1行にする
      *
-     * @return array<string, int|string>  日付は 2026/12/16 の形
+     * @return array<string, int|string> 日付は 2026/12/16 の形
      */
     public function toListRow(): array
     {
@@ -166,7 +166,7 @@ class CorrectionRequest extends Model
     /**
      * 申請の内容を、勤怠詳細（PG05）の値にする
      *
-     * @return array<string, mixed>  キーは AttendanceRecord::toDetail() と同じ
+     * @return array<string, mixed> キーは AttendanceRecord::toDetail() と同じ
      */
     public function toDetail(): array
     {
@@ -186,7 +186,7 @@ class CorrectionRequest extends Model
     /**
      * 承認待ちかを確かめる
      *
-     * @return bool  承認待ちなら true
+     * @return bool 承認待ちなら true
      */
     public function isPending(): bool
     {

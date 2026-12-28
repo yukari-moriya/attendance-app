@@ -68,7 +68,7 @@ class AttendanceRecord extends Model
     /**
      * 今の時刻で休憩を始める
      *
-     * @return BreakTime  始めた休憩
+     * @return BreakTime 始めた休憩
      */
     public function startBreak(): BreakTime
     {
@@ -103,7 +103,7 @@ class AttendanceRecord extends Model
     /**
      * 終わった休憩の合計を求める
      *
-     * @return int  分
+     * @return int 分
      */
     public function totalBreakMinutes(): int
     {
@@ -115,7 +115,7 @@ class AttendanceRecord extends Model
     /**
      * 出勤から退勤までの時間から、休憩の合計を引いて、勤務時間を求める
      *
-     * @return int|null  分。退勤していなければ null
+     * @return int|null 分。退勤していなければ null
      */
     public function totalWorkMinutes(): ?int
     {

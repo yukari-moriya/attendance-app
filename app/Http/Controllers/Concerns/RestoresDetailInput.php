@@ -14,7 +14,7 @@ trait RestoresDetailInput
      *
      * @param  Request  $request  リクエスト
      * @param  array<string, mixed>  $detail  勤怠詳細の値（toDetail() の結果）
-     * @return array<string, mixed>  エラーで戻ったのでなければ、渡した値のまま
+     * @return array<string, mixed> エラーで戻ったのでなければ、渡した値のまま
      */
     private function restoreDetailInput(Request $request, array $detail): array
     {
@@ -34,7 +34,7 @@ trait RestoresDetailInput
      * 入力した休憩を、勤怠詳細の行の形に戻す
      *
      * @param  Request  $request  リクエスト
-     * @return array<int, array<string, mixed>>  break_in と break_out の組
+     * @return array<int, array<string, mixed>> break_in と break_out の組
      */
     private function restoreBreaks(Request $request): array
     {

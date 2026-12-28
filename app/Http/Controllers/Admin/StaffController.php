@@ -11,7 +11,7 @@ class StaffController extends Controller
     /**
      * 全ユーザーのスタッフ一覧（PG10）を出す
      *
-     * @return View  スタッフ一覧画面
+     * @return View スタッフ一覧画面
      */
     public function list(): View
     {

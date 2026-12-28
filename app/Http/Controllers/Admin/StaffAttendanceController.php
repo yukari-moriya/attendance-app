@@ -17,7 +17,7 @@ class StaffAttendanceController extends Controller
      *
      * @param  Request  $request  表示月（?date=2026-12）を持つリクエスト
      * @param  User  $user  選んだユーザー
-     * @return View  スタッフ別勤怠一覧画面
+     * @return View スタッフ別勤怠一覧画面
      */
     public function listMonthly(Request $request, User $user): View
     {

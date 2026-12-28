@@ -50,7 +50,7 @@ trait FormatsAttendanceRecord
     /**
      * 月次一覧（PG04・PG11）の1行にする
      *
-     * @return array<string, int|string|null>  時刻は 09:00、休憩と合計は 1:00 の形
+     * @return array<string, int|string|null> 時刻は 09:00、休憩と合計は 1:00 の形
      */
     public function toListRow(): array
     {
@@ -66,7 +66,7 @@ trait FormatsAttendanceRecord
     /**
      * 勤怠詳細（PG05・PG09）の値にする
      *
-     * @return array<string, mixed>  キーは CorrectionRequest::toDetail() と同じ
+     * @return array<string, mixed> キーは CorrectionRequest::toDetail() と同じ
      */
     public function toDetail(): array
     {
@@ -92,7 +92,7 @@ trait FormatsAttendanceRecord
      * 時刻から秒を切り捨てる（D31）
      *
      * @param  string|null  $time  09:00:00 の形の時刻
-     * @return string|null  09:00 の形の時刻
+     * @return string|null 09:00 の形の時刻
      */
     public static function toShortTime(?string $time): ?string
     {
