@@ -168,6 +168,40 @@ class CorrectionRequestTest extends TestCase
         $response->assertSessionDoesntHaveErrors('new_clock_in');
     }
 
+    public function testShowsErrorWhenBreaksOverlap(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, [
+            'new_break_in' => ['14:00', '12:00', '12:30'],
+            'new_break_out' => ['14:10', '15:00', '12:45'],
+        ]);
+
+        $response->assertSessionHasErrors([
+            'new_break_in.0' => '休憩時間が不適切な値です',
+            'new_break_in.2' => '休憩時間が不適切な値です',
+        ]);
+        $response->assertSessionDoesntHaveErrors('new_break_in.1');
+    }
+
+    public function testAllowsBackToBackBreaks(): void
+    {
+        $user = User::factory()->create();
+        $attendanceRecord = $this->createAttendanceRecordWithBreak($user);
+
+        $response = $this->submitCorrectionRequest($user, $attendanceRecord, [
+            'new_break_in' => ['12:00', '13:00'],
+            'new_break_out' => ['13:00', '13:15'],
+        ]);
+
+        $response->assertSessionDoesntHaveErrors();
+        $this->assertDatabaseHas('correction_requests', [
+            'attendance_record_id' => $attendanceRecord->id,
+            'status' => CorrectionRequest::STATUS_PENDING,
+        ]);
+    }
+
     public function testKeepsInputAfterError(): void
     {
         $user = User::factory()->create();
