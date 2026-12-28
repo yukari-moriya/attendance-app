@@ -57,6 +57,11 @@ class AttendanceDetailRequest extends FormRequest
         ];
     }
 
+    /**
+     * 項目どうしを比べる検証（出勤と退勤の前後、休憩の範囲と重なり）を足す
+     *
+     * @param  Validator  $validator  rules() の検証を行うバリデーター
+     */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
@@ -77,6 +82,8 @@ class AttendanceDetailRequest extends FormRequest
 
     /**
      * 検証を通った出勤・退勤・備考を、カラムの名前にして返す（D15）
+     *
+     * @return array<string, string>  clock_in_at、clock_out_at、comment
      */
     public function attendanceAttributes(): array
     {
@@ -89,6 +96,8 @@ class AttendanceDetailRequest extends FormRequest
 
     /**
      * 検証を通った休憩を、行ごとにカラムの名前の組にして返す（D15）
+     *
+     * @return array<int, array<string, string>>  started_at と ended_at の組
      */
     public function breakRows(): array
     {
@@ -100,6 +109,9 @@ class AttendanceDetailRequest extends FormRequest
             ->all();
     }
 
+    /**
+     * 開始・終了とも空欄の休憩の行を、検証の前に除く（D29）
+     */
     protected function prepareForValidation(): void
     {
         $breakIns = (array) $this->input('new_break_in');
@@ -114,6 +126,11 @@ class AttendanceDetailRequest extends FormRequest
         ]);
     }
 
+    /**
+     * 休憩が、出勤から退勤までの間にあるかを確かめる
+     *
+     * @param  Validator  $validator  エラーを足すバリデーター
+     */
     private function validateBreaksWithinWorkingHours(Validator $validator): void
     {
         $clockInAt = self::toTime($this->input('new_clock_in'));
@@ -139,6 +156,11 @@ class AttendanceDetailRequest extends FormRequest
         });
     }
 
+    /**
+     * 休憩どうしが重なっていないかを、開始の順に確かめる（D21）
+     *
+     * @param  Validator  $validator  エラーを足すバリデーター
+     */
     private function validateBreaksDoNotOverlap(Validator $validator): void
     {
         $breakOuts = $this->input('new_break_out');

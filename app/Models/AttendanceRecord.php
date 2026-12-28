@@ -57,16 +57,27 @@ class AttendanceRecord extends Model
             ->where('status', CorrectionRequest::STATUS_PENDING);
     }
 
+    /**
+     * 今の時刻で退勤を打刻する
+     */
     public function clockOut(): void
     {
         $this->update(['clock_out_at' => now()->format('H:i:s')]);
     }
 
+    /**
+     * 今の時刻で休憩を始める
+     *
+     * @return BreakTime  始めた休憩
+     */
     public function startBreak(): BreakTime
     {
         return $this->breaks()->create(['started_at' => now()->format('H:i:s')]);
     }
 
+    /**
+     * 終わっていない休憩を、今の時刻で終える
+     */
     public function endBreak(): void
     {
         $this->breaks()
@@ -74,6 +85,12 @@ class AttendanceRecord extends Model
             ->update(['ended_at' => now()->format('H:i:s')]);
     }
 
+    /**
+     * 勤怠を書き換え、休憩をすべて置き換える。直接修正と承認で使う
+     *
+     * @param  array<string, string>  $attributes  clock_in_at、clock_out_at、comment
+     * @param  array<int, array<string, string>>  $breaks  started_at と ended_at の組
+     */
     public function updateWithBreaks(array $attributes, array $breaks): void
     {
         DB::transaction(function () use ($attributes, $breaks) {
@@ -83,6 +100,11 @@ class AttendanceRecord extends Model
         });
     }
 
+    /**
+     * 終わった休憩の合計を求める
+     *
+     * @return int  分
+     */
     public function totalBreakMinutes(): int
     {
         return $this->breaks
@@ -90,6 +112,11 @@ class AttendanceRecord extends Model
             ->sum(fn (BreakTime $break) => self::toMinutes($break->ended_at) - self::toMinutes($break->started_at));
     }
 
+    /**
+     * 出勤から退勤までの時間から、休憩の合計を引いて、勤務時間を求める
+     *
+     * @return int|null  分。退勤していなければ null
+     */
     public function totalWorkMinutes(): ?int
     {
         if (! $this->clock_out_at) {

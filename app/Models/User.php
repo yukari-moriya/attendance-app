@@ -79,6 +79,11 @@ class User extends Authenticatable
         return $this->hasManyThrough(CorrectionRequest::class, AttendanceRecord::class);
     }
 
+    /**
+     * 今日の勤怠と休憩から、今の打刻ステータスを求める（D4）
+     *
+     * @return string  ATTENDANCE_STATUS_* のどれか
+     */
     public function attendanceStatus(): string
     {
         $attendanceRecord = $this->todayAttendanceRecord;
@@ -106,6 +111,12 @@ class User extends Authenticatable
         return self::ATTENDANCE_STATUS_LABELS[$this->attendanceStatus()];
     }
 
+    /**
+     * 月次一覧（PG04・PG11）に出す、1日から末日までの行を組み立てる
+     *
+     * @param  CarbonImmutable  $month  表示月
+     * @return Collection<int, array<string, int|string|null>>  勤怠がない日は、date 以外が null
+     */
     public function monthlyAttendanceRows(CarbonImmutable $month): Collection
     {
         $attendanceRecords = $this->attendanceRecords()
@@ -123,6 +134,11 @@ class User extends Authenticatable
         });
     }
 
+    /**
+     * 今日の勤怠を作り、今の時刻で出勤を打刻する
+     *
+     * @return AttendanceRecord  作った勤怠
+     */
     public function clockIn(): AttendanceRecord
     {
         $attendanceRecord = $this->attendanceRecords()->create([

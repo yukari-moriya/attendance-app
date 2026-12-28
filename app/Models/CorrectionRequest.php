@@ -55,6 +55,14 @@ class CorrectionRequest extends Model
         return $this->hasMany(CorrectionRequestBreak::class)->orderBy('started_at');
     }
 
+    /**
+     * 修正申請を、休憩と一緒に作る
+     *
+     * @param  AttendanceRecord  $attendanceRecord  直す勤怠
+     * @param  array<string, string>  $attributes  clock_in_at、clock_out_at、comment
+     * @param  array<int, array<string, string>>  $breaks  started_at と ended_at の組
+     * @return CorrectionRequest  作った申請
+     */
     public static function createWithBreaks(AttendanceRecord $attendanceRecord, array $attributes, array $breaks): CorrectionRequest
     {
         return DB::transaction(function () use ($attendanceRecord, $attributes, $breaks) {
@@ -65,6 +73,9 @@ class CorrectionRequest extends Model
         });
     }
 
+    /**
+     * 申請を承認し、勤怠を申請の内容に置き換える
+     */
     public function approve(): void
     {
         DB::transaction(function () {
@@ -80,6 +91,11 @@ class CorrectionRequest extends Model
         });
     }
 
+    /**
+     * 申請日時の古い順に並べる。同じ日時なら ID の順
+     *
+     * @param  Builder  $query  申請のクエリ
+     */
     public function scopeOrderByRequestedAt(Builder $query): void
     {
         $query->orderBy('correction_requests.created_at')
@@ -131,6 +147,11 @@ class CorrectionRequest extends Model
         return $this->getRelationValue('attendanceRecord');
     }
 
+    /**
+     * 申請一覧（PG06）の1行にする
+     *
+     * @return array<string, int|string>  日付は 2026/12/16 の形
+     */
     public function toListRow(): array
     {
         return [
@@ -142,6 +163,11 @@ class CorrectionRequest extends Model
         ];
     }
 
+    /**
+     * 申請の内容を、勤怠詳細（PG05）の値にする
+     *
+     * @return array<string, mixed>  キーは AttendanceRecord::toDetail() と同じ
+     */
     public function toDetail(): array
     {
         return [
@@ -157,6 +183,11 @@ class CorrectionRequest extends Model
         ];
     }
 
+    /**
+     * 承認待ちかを確かめる
+     *
+     * @return bool  承認待ちなら true
+     */
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;

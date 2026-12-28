@@ -12,6 +12,12 @@ class AttendanceRecordController extends Controller
 {
     use ResolvesMonth, RestoresDetailInput;
 
+    /**
+     * ログイン中のユーザーの、月次の勤怠一覧（PG04）を出す
+     *
+     * @param  Request  $request  表示月（?date=2026-12）を持つリクエスト
+     * @return View  勤怠一覧画面
+     */
     public function listMonthly(Request $request): View
     {
         $month = $this->resolveMonth($request->query('date'));
@@ -24,6 +30,13 @@ class AttendanceRecordController extends Controller
         ]);
     }
 
+    /**
+     * 自分の勤怠の詳細（PG05）を出す。承認待ちの申請があれば、申請の内容を出す
+     *
+     * @param  Request  $request  リクエスト
+     * @param  AttendanceRecord  $attendanceRecord  開く勤怠
+     * @return View  勤怠詳細画面
+     */
     public function show(Request $request, AttendanceRecord $attendanceRecord): View
     {
         $this->authorize('view', $attendanceRecord);

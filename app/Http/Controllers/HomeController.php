@@ -8,6 +8,11 @@ use Illuminate\Http\RedirectResponse;
 
 class HomeController extends Controller
 {
+    /**
+     * ログインしている側の最初の画面へ移す（D22）
+     *
+     * @return RedirectResponse  未ログインならログイン画面へ移す
+     */
     public function redirect(): RedirectResponse
     {
         $guard = AuthServiceProvider::findLoggedInGuard();
