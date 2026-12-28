@@ -32,6 +32,8 @@ class StampRequest extends FormRequest
     }
 
     /**
+     * 今の打刻ステータスで押せる打刻だけを通す（D17）
+     *
      * @return array<string, array<int, string|In>>
      */
     public function rules(): array

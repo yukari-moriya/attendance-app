@@ -23,14 +23,14 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void {}
 
+    /**
+     * ログインしている側のガードを探す
+     *
+     * @return string|null GUARD_ADMIN か GUARD_WEB。未ログインなら null
+     */
     public static function findLoggedInGuard(): ?string
     {
-        foreach ([self::GUARD_ADMIN, self::GUARD_WEB] as $guard) {
-            if (Auth::guard($guard)->check()) {
-                return $guard;
-            }
-        }
-
-        return null;
+        return collect([self::GUARD_ADMIN, self::GUARD_WEB])
+            ->first(fn (string $guard) => Auth::guard($guard)->check());
     }
 }

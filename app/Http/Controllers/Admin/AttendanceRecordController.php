@@ -17,6 +17,12 @@ class AttendanceRecordController extends Controller
 {
     use RestoresDetailInput;
 
+    /**
+     * 全ユーザーの、日次の勤怠一覧（PG08）を出す
+     *
+     * @param  Request  $request  表示日（?date=2026-12-16）を持つリクエスト
+     * @return View 日次勤怠一覧画面
+     */
     public function listDaily(Request $request): View
     {
         $date = $this->resolveDate($request->query('date'));
@@ -32,6 +38,13 @@ class AttendanceRecordController extends Controller
         ]);
     }
 
+    /**
+     * 勤怠の詳細（PG09）を出す
+     *
+     * @param  Request  $request  リクエスト
+     * @param  AttendanceRecord  $attendanceRecord  開く勤怠
+     * @return View 勤怠詳細画面
+     */
     public function show(Request $request, AttendanceRecord $attendanceRecord): View
     {
         $attendanceRecord->load(['user', 'breaks']);
@@ -44,6 +57,13 @@ class AttendanceRecordController extends Controller
         ]);
     }
 
+    /**
+     * 勤怠を直接修正する
+     *
+     * @param  AttendanceDetailRequest  $request  検証を通った修正の内容
+     * @param  AttendanceRecord  $attendanceRecord  直す勤怠
+     * @return RedirectResponse 勤怠詳細画面へ戻す
+     */
     public function update(AttendanceDetailRequest $request, AttendanceRecord $attendanceRecord): RedirectResponse
     {
         $attendanceRecord->updateWithBreaks($request->attendanceAttributes(), $request->breakRows());
@@ -51,6 +71,12 @@ class AttendanceRecordController extends Controller
         return redirect()->route('admin.attendance-records.show', $attendanceRecord);
     }
 
+    /**
+     * ?date= の値から表示日を決める
+     *
+     * @param  mixed  $date  ?date= の値（2026-12-16 の形）
+     * @return CarbonImmutable 値がないときと形が違うときは今日
+     */
     private function resolveDate(mixed $date): CarbonImmutable
     {
         $isValid = Validator::make(['date' => $date], ['date' => 'required|date_format:Y-m-d'])->passes();

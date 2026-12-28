@@ -9,6 +9,13 @@ use Illuminate\Http\Request;
  */
 trait RestoresDetailInput
 {
+    /**
+     * エラーで戻ったときに、勤怠詳細の値を、入力した値に置き換える
+     *
+     * @param  Request  $request  リクエスト
+     * @param  array<string, mixed>  $detail  勤怠詳細の値（toDetail() の結果）
+     * @return array<string, mixed> エラーで戻ったのでなければ、渡した値のまま
+     */
     private function restoreDetailInput(Request $request, array $detail): array
     {
         if (! $request->session()->hasOldInput()) {
@@ -23,6 +30,12 @@ trait RestoresDetailInput
         ]);
     }
 
+    /**
+     * 入力した休憩を、勤怠詳細の行の形に戻す
+     *
+     * @param  Request  $request  リクエスト
+     * @return array<int, array<string, mixed>> break_in と break_out の組
+     */
     private function restoreBreaks(Request $request): array
     {
         $breakIns = (array) $request->old('new_break_in');
