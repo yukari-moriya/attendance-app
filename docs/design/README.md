@@ -119,6 +119,7 @@
 
 | 機能 | ファイル | 役割 | 区分 |
 |---|---|---|---|
+| コード品質 | `app/Models/Concerns/FormatsAttendanceRecord.php` | `AttendanceRecord` の Blade 向けの変換（アクセサ、`toListRow()`、`toDetail()`） | 新規 |
 | メール認証 | `routes/web.php` | 誘導画面・認証・再送のルートと、`verified` ミドルウェア（D38） | 変更 |
 | | `app/Models/User.php` | `MustVerifyEmail` を実装する | 変更 |
 | | `app/Http/Responses/RegisterResponse.php`、`VerifyEmailResponse.php`、`EmailVerificationNotificationSentResponse.php` | 会員登録・認証・再送のあとの移動先とメッセージ（[screens.md](screens.md) の「認証と権限」） | 新規 |
