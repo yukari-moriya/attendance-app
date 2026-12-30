@@ -8,7 +8,10 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\StampController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
+use Laravel\Fortify\Http\Controllers\EmailVerificationNotificationController;
+use Laravel\Fortify\Http\Controllers\EmailVerificationPromptController;
 use Laravel\Fortify\Http\Controllers\RegisteredUserController;
+use Laravel\Fortify\Http\Controllers\VerifyEmailController;
 
 /*
 |--------------------------------------------------------------------------
@@ -41,6 +44,17 @@ Route::post('/admin/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->name('admin.logout');
 
 Route::middleware('auth:web')->group(function () {
+    Route::get('/email/verify', EmailVerificationPromptController::class)->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', VerifyEmailController::class)
+        ->whereNumber('id')
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
+
+Route::middleware(['auth:web', 'verified'])->group(function () {
     Route::get('/attendance', [StampController::class, 'show'])->name('stamp.show');
     Route::post('/attendance', [StampController::class, 'store'])->block()->name('stamp.store');
     Route::get('/attendance/list', [AttendanceRecordController::class, 'listMonthly'])->name('attendance-records.list-monthly');
@@ -59,11 +73,11 @@ Route::middleware('auth:web')->group(function () {
 
 Route::match(['get', 'post'], '/attendance/{attendanceRecord}', [AttendanceDetailRedirectController::class, 'redirectToDetail'])
     ->whereNumber('attendanceRecord')
-    ->middleware('auth:admin,web')
+    ->middleware(['auth:admin,web', 'verified'])
     ->name('attendance-records.redirect');
 
 Route::get('/stamp_correction_request/list', [CorrectionRequestController::class, 'list'])
-    ->middleware('auth:admin,web')
+    ->middleware(['auth:admin,web', 'verified'])
     ->name('correction-requests.list');
 
 Route::middleware('auth:admin')->group(function () {
