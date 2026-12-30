@@ -52,7 +52,7 @@
 | `breaks` | `AttendanceBreakResource`（`id`、`break_in`、`break_out`） | 12:00:00 | — | ○ | ○ |
 | `applications` | `ApplicationResource`（次の表） | | — | ○ | — |
 
-`ApplicationResource`（項目は確認事項 C4 の想定）:
+`ApplicationResource`（D42）:
 
 | 項目 | 形 |
 |---|---|
@@ -66,7 +66,7 @@
 - 名前は API 仕様書のとおりにし、DB のカラムの名前とは Resource と FormRequest で変換する（D15）。
 - 時間は、API 仕様書の例に合わせて時を2桁にする（画面は `8:00`）。計算は画面と同じ（[rules.md](rules.md) の「時間の計算」）。
 - `user`・`breaks`・`applications` は、`whenLoaded()` で、関連を読んだときだけ返す。
-- 一覧では `breaks` を返さない（C3）。休憩の合計を計算するために `breaks` を読むので、`whenLoaded()` だけでは出てしまう。Resource で、一覧のルートのときは除く。
+- 一覧では `breaks` を返さない（D41）。休憩の合計を計算するために `breaks` を読むので、`whenLoaded()` だけでは出てしまう。Resource で、一覧のルートのときは除く。
 - 一覧には、Laravel のページネーションが `links` と `meta`（`current_page`、`last_page`、`per_page`、`total` など）を付ける（FN058）。
 
 ## エラー
