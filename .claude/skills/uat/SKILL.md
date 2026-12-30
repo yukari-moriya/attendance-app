@@ -74,7 +74,7 @@ Blade・CSS を変えた Issue と、画面に出る値を変えた Issue で行
 
 - 開く URL（http://localhost）と、ログイン情報。
 - 開発用 DB の今の状態（`migrate:fresh --seed` の直後か、など）。
-- ログインはブラウザに残る。役割を変えて試すときは、シークレットウィンドウを使うか、Cookie の `laravel_session` と `XSRF-TOKEN` を消す。
+- ログインはブラウザに残る。役割を変えて試すときは、シークレットウィンドウを使うか、Cookie の `coachtech_session` と `XSRF-TOKEN` を消す。
 - ログアウトのボタンは、勤怠の画面ができるまでない。
 - 会員登録を試すと、開発用 DB にユーザーが増える。`migrate:fresh --seed` で戻せる。
 - ユーザーが手元で試せるブラウザは Chrome だけ。ブラウザの名前は聞かない。`open-pr` の本文には、Chrome で確かめたことと、Chrome 以外は確かめていないことを書く。

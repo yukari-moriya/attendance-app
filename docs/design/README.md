@@ -123,9 +123,10 @@
 | メール認証 | `routes/web.php` | 誘導画面・認証・再送のルートと、`verified` ミドルウェア（D38） | 変更 |
 | | `app/Models/User.php` | `MustVerifyEmail` を実装する | 変更 |
 | | `app/Http/Responses/RegisterResponse.php`、`VerifyEmailResponse.php`、`EmailVerificationNotificationSentResponse.php` | 会員登録・認証・再送のあとの移動先とメッセージ（[screens.md](screens.md) の「認証と権限」） | 新規 |
-| | `app/Providers/FortifyServiceProvider.php` | 誘導画面のビューの指定と、レスポンスの差し替え | 変更 |
+| | `app/Providers/FortifyServiceProvider.php` | 誘導画面のビューの指定、レスポンスの差し替え、認証メールの文言 | 変更 |
 | | `config/fortify.php` | `features` に `emailVerification()` を足す | 変更 |
-| | `lang/ja.json` | メールとエラー画面の文言（[validation.md](validation.md) の「日本語化」） | 変更 |
+| | `lang/ja.json` | メールの定型文とエラー画面の文言（[validation.md](validation.md) の「日本語化」） | 変更 |
+| | `.env.example` | `APP_NAME` をアプリの名前にする（認証メールに出る） | 変更 |
 | | `tests/Feature/EmailVerificationTest.php`、`RegisterTest.php` | ID 16 と、会員登録のあとの移動先（[testing.md](testing.md)） | 新規・変更 |
 | CSV 出力 | `routes/web.php` | `/export` のルート | 変更 |
 | | `app/Http/Controllers/Admin/StaffAttendanceController.php` | 月次の勤怠を CSV で返す（`exportMonthly()`） | 変更 |

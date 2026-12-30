@@ -31,7 +31,7 @@
 |---|---|
 | `public/` | Laravel の初期ファイル（`index.php`、`.htaccess`、`favicon.ico`、`robots.txt`）が抜けているので、Laravel 10 の初期状態から戻す。`index.php` がないと、ブラウザで画面を開けない |
 | `config/app.php` | `timezone` は `Asia/Tokyo`、`locale` は `ja`、`faker_locale` は `ja_JP` にする。`fallback_locale` は `en` のままにする（日本語のファイルにない文言は、英語で出す） |
-| `.env.example` | DB の値を環境構築手順 4 と同じにする（`DB_HOST=mysql`、`DB_USERNAME=sail`、`DB_PASSWORD=password`）。メールの値（`MAIL_HOST=mailpit`、`MAIL_PORT=1025`）は今のままでよい |
+| `.env.example` | DB の値を環境構築手順 4 と同じにする（`DB_HOST=mysql`、`DB_USERNAME=sail`、`DB_PASSWORD=password`）。メールの値（`MAIL_HOST=mailpit`、`MAIL_PORT=1025`）は今のままでよい。`APP_NAME` は、認証メールの差出人・見出し・署名に出るので、応用のメール認証で `"coachtech 勤怠管理アプリ"` にする |
 | `AppServiceProvider` | `Model::preventLazyLoading(! app()->isProduction())` を足す（D13） |
 | `lang/` | 日本語のファイルを足す（[validation.md](validation.md) の「日本語化」）。英語のファイルは出さない（`lang:publish` はしない）。日本語のファイルにない文言は、Laravel 本体の英語のファイルから出る |
 | 使わないファイル | README の「モジュール構成」の「削除」の行のとおり消す（D12）。`welcome` を返す `/` のルートと、`vite.config.js` のコメントアウトした行（レポートの CSS）も消す。`resources/` のファイルは消さない（D14） |

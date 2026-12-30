@@ -156,14 +156,15 @@ PG02 と PG07 で同じ検証を使う（FN009 と FN016 は同じ内容）。
 | `lang/ja.json` | Laravel の標準のエラー画面と、Policy で断られたときの文言（`Forbidden`・`This action is unauthorized.`: この操作を実行する権限がありません。、`Not Found`: ページが見つかりません。、`Page Expired`: ページの有効期限が切れました。もう一度お試しください。）。権限の文言は、応用の FN067 とそろえる |
 
 - `config/app.php` の `locale` を `ja` にする（README の「モジュール構成」）。
-- メール認証（FN011・FN012）で使う文言も `lang/ja.json` に足す。メールは Laravel の標準の通知（`VerifyEmail`）を使い、文言だけを日本語にする。再送のメッセージ（認証メールを再送しました）は、`EmailVerificationNotificationSentResponse` に書く。
+- メール認証（FN011・FN012）のメールは、Laravel の標準の通知（`VerifyEmail`）を使い、件名・本文・署名を `FortifyServiceProvider` の `VerifyEmail::toMailUsing()` で日本語にする。`lang/ja.json` の訳だけでは、標準のテンプレートが署名のあいさつの後ろに付ける半角の「,」が残るため。テンプレートに入っている定型文とエラー画面の文言は、`lang/ja.json` に足す。再送のメッセージ（認証メールを再送しました）は、`EmailVerificationNotificationSentResponse` に書く。
 
-| 使うところ | 日本語 |
-|---|---|
-| メールの件名・ボタン | メールアドレスの認証 |
-| メールの本文 | こんにちは。<br>下のボタンを押して、メールアドレスの認証を完了してください。<br>お心当たりがない場合は、このメールを破棄してください。 |
-| メールの末尾の定型文（署名、ボタンが押せないときの案内、著作権表示） | 同じ意味の日本語 |
-| リンクの期限切れ・改ざん（403。`Invalid signature.`） | リンクが正しくないか、有効期限が切れています。認証メールを再送してください。 |
-| 送りすぎ（429。`Too Many Requests`） | 操作の回数が多すぎます。しばらくしてからもう一度お試しください。 |
+| 使うところ | 日本語 | 書くところ |
+|---|---|---|
+| メールの件名・ボタン | メールアドレスの認証 | `toMailUsing()` |
+| メールの本文 | こんにちは。<br>下のボタンを押して、メールアドレスの認証を完了してください。<br>お心当たりがない場合は、このメールを破棄してください。 | `toMailUsing()` |
+| メールの署名 | アプリ名（`config('app.name')`）だけを出す | `toMailUsing()` |
+| メールの末尾の定型文（ボタンが押せないときの案内、著作権表示） | 同じ意味の日本語 | `lang/ja.json` |
+| リンクの期限切れ・改ざん（403。`Invalid signature.`） | リンクが正しくないか、有効期限が切れています。認証メールを再送してください。 | `lang/ja.json` |
+| 送りすぎ（429。`Too Many Requests`） | 操作の回数が多すぎます。しばらくしてからもう一度お試しください。 | `lang/ja.json` |
 
 - 公開 API の文言は、上の「公開 API」のとおり FormRequest に書く。エラーが2つ以上あるとき、Laravel が `message` に付ける `(and :count more error)`・`(and :count more errors)` は、`lang/ja.json` で「（ほか :count 件のエラー）」にする。
