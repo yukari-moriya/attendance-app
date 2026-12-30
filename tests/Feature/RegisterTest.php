@@ -58,7 +58,7 @@ class RegisterTest extends TestCase
             'email' => 'taro@example.com',
             'admin_status' => false,
         ]);
-        $response->assertRedirect('/attendance');
+        $response->assertRedirect('/email/verify');
     }
 
     /**
